@@ -1,11 +1,14 @@
 import { CalendarCheck, CalendarClock, Filter, Link2, Lock, Pin, Search, TriangleAlert } from 'lucide-react';
 import { checkForUpdateNow } from '../../app/updates';
 import { checkPersistence } from '../../app/session';
+import { getPref, setPref } from '../../lib/prefs';
 import { useUiStore } from '../../store/uiStore';
 import { Dialog } from './Dialog';
+import { BackupsSection } from './ReleaseDialogs';
+import { APP_ENV, DISPLAY_VERSION, IS_TEST } from '../../env';
 import { PERSIST_TEXT } from './Dialogs';
 
-const WELCOME_KEY = 'mapa-welcome-shown';
+const WELCOME_KEY = 'welcome-shown';
 
 const SHORTCUTS: [string, string][] = [
   ['Tab', 'nový podúkol vybraného uzlu'],
@@ -192,11 +195,18 @@ export function AboutDialog() {
         <div>Myšlenková mapa a správa projektů. Data jsou jen v tomto zařízení a v souborech, které uložíte – vždy zašifrovaná.</div>
       </div>
       <div className="field">
+        <span>Prostředí</span>
+        <div className={IS_TEST ? 'env-label test' : 'env-label'}>{APP_ENV === 'test' ? 'Testovací verze – jen pro zkoušení, ne pro skutečná data' : 'Ostrá verze'}</div>
+      </div>
+      <div className="field">
         <span>Verze</span>
         <div>
-          {__APP_SEMVER__}
+          {DISPLAY_VERSION}
           {m ? ` (commit ${m[2]})` : ''}
         </div>
+        <button className="btn small" style={{ alignSelf: 'flex-start' }} onClick={() => useUiStore.getState().set({ changelogOpen: true })}>
+          Co je nového
+        </button>
       </div>
       <div className="field">
         <span>Sestaveno</span>
@@ -211,6 +221,7 @@ export function AboutDialog() {
           </button>
         )}
       </div>
+      <BackupsSection />
       <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => void checkForUpdateNow()}>
         Zkontrolovat aktualizaci
       </button>
@@ -220,11 +231,7 @@ export function AboutDialog() {
 
 /** Po vytvoření hesla: krátké uvítání (jen jednou). */
 export function maybeShowWelcome(): void {
-  try {
-    if (localStorage.getItem(WELCOME_KEY)) return;
-  } catch {
-    return;
-  }
+  if (getPref(WELCOME_KEY)) return;
   useUiStore.getState().set({ welcomeOpen: true });
 }
 
@@ -232,11 +239,7 @@ export function WelcomeDialog() {
   const open = useUiStore((s) => s.welcomeOpen);
   if (!open) return null;
   const close = () => {
-    try {
-      localStorage.setItem(WELCOME_KEY, '1');
-    } catch {
-      /* nevadí */
-    }
+    setPref(WELCOME_KEY, '1');
     useUiStore.getState().set({ welcomeOpen: false });
   };
   return (

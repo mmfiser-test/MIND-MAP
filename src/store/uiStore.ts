@@ -1,4 +1,6 @@
 /** Stav rozhraní – mimo historii Zpět/Znovu. */
+import { getPref, readFlag } from '../lib/prefs';
+export { writeFlag } from '../lib/prefs';
 import { create } from 'zustand';
 import { todayYmd } from '../model/dates';
 import type { FilterState } from '../model/filters';
@@ -124,6 +126,9 @@ interface UiState {
   editTitleRequest: number;
   /** Nová verze aplikace je připravená – stačí obnovit stránku. */
   updateReady: boolean;
+  /** Aplikace byla právě aktualizována (předchozí verze; '' = starší než 1.1.0). null = žádné oznámení. */
+  updatedFrom: string | null;
+  changelogOpen: boolean;
   /** Dnešní datum YYYY-MM-DD (místní čas) – přepočítává se o půlnoci. */
   today: string;
   /** Otevřený panel Koš. */
@@ -173,32 +178,9 @@ export function isCoarse(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 }
 
-function readFlag(key: string, fallback: boolean): boolean {
-  try {
-    const v = localStorage.getItem(key);
-    if (v === '1') return true;
-    if (v === '0') return false;
-  } catch {
-    /* localStorage nedostupný */
-  }
-  return fallback;
-}
-
-export function writeFlag(key: string, value: boolean): void {
-  try {
-    localStorage.setItem(key, value ? '1' : '0');
-  } catch {
-    /* nevadí */
-  }
-}
-
 function initialTheme(): Theme {
-  try {
-    const t = localStorage.getItem('mapa-theme');
-    if (t === 'light' || t === 'dark') return t;
-  } catch {
-    /* localStorage nedostupný */
-  }
+  const t = getPref('theme');
+  if (t === 'light' || t === 'dark') return t;
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
@@ -212,10 +194,10 @@ export const useUiStore = create<UiState>()((set) => ({
   helpOpen: false,
   aboutOpen: false,
   welcomeOpen: false,
-  globalLock: readFlag('mapa-global-lock', isCoarse()),
-  showMinimap: readFlag('mapa-minimap', !isCoarse()),
-  showJoystick: readFlag('mapa-joystick', isCoarse()),
-  joystickSide: readFlag('mapa-joystick-left', false) ? 'left' : 'right',
+  globalLock: readFlag('global-lock', isCoarse()),
+  showMinimap: readFlag('minimap', !isCoarse()),
+  showJoystick: readFlag('joystick', isCoarse()),
+  joystickSide: readFlag('joystick-left', false) ? 'left' : 'right',
   detailOpen: false,
   sidebarOpen: true,
   gridVisible: true,
@@ -234,6 +216,8 @@ export const useUiStore = create<UiState>()((set) => ({
   zoomPresetRequest: 0,
   editTitleRequest: 0,
   updateReady: false,
+  updatedFrom: null,
+  changelogOpen: false,
   today: todayYmd(),
   trashOpen: false,
   subMenu: null,
@@ -241,10 +225,10 @@ export const useUiStore = create<UiState>()((set) => ({
   edgeMenu: null,
   linkPick: null,
   linkTypeMenu: null,
-  highlightLinks: readFlag('mapa-highlight-links', true),
-  autoDetail: readFlag('mapa-auto-detail', true),
+  highlightLinks: readFlag('highlight-links', true),
+  autoDetail: readFlag('auto-detail', true),
   lodLevel: 'full',
-  scaleNodes: readFlag('mapa-scale-nodes', true),
+  scaleNodes: readFlag('scale-nodes', true),
   nodeScale: NO_SCALE,
   searchQuery: '',
   searchOpen: false,

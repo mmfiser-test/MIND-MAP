@@ -1,3 +1,4 @@
+import { DISPLAY_VERSION } from '../../env';
 import { useEffect, useMemo, useState } from 'react';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import {
@@ -288,7 +289,7 @@ function SettingsDialog() {
       <div className="field">
         <span>Verze aplikace</span>
         <div>
-          {__APP_SEMVER__} · {__APP_VERSION__}
+          {DISPLAY_VERSION} · {__APP_VERSION__}
         </div>
       </div>
       <div className="field">

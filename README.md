@@ -209,8 +209,10 @@ Je potřeba Node.js 20 nebo novější.
 ```bash
 npm install
 npm run dev        # vývojový server na http://localhost:5173
+npm run dev:test   # testovací verze na http://localhost:5174 (oddělené úložiště, označení)
 npm test           # testy logiky (Vitest)
 npm run build      # produkční build do dist/
+npm run build:test # testovací build do dist-test/
 npm run preview    # náhled buildu na http://localhost:4173 (včetně CSP a service workeru)
 ```
 
@@ -241,14 +243,6 @@ Nasaďte proto aplikaci na origin, kde nic jiného neběží:
 
 Pokud už na originu běží jiné stránky, berte to jako bezpečnostní riziko.
 
-### Jak vydat novou verzi
-1. Změny ověřte lokálně: `npm test` a `npm run build` (bez varování).
-2. Commit a push do `main` – workflow spustí testy, build a nasazení (cca 1–2 minuty).
-3. Číslo verze (čas sestavení + zkrácený hash commitu) je v aplikaci v „⋯“ → O aplikaci.
-4. Otevřené aplikace si novou verzi stáhnou samy: na zamykací obrazovce se hned obnoví, při práci ukážou lištu „Je k dispozici nová verze“. Ručně: O aplikaci → Zkontrolovat aktualizaci.
-5. Mění-li se formát dat, zvyšte `SCHEMA_VERSION` a přidejte migraci (`src/model/migrations.ts`) s testem; starší verze aplikace pak novější soubor odmítne s návodem k aktualizaci.
-6. Zvyšte verzi v `package.json`, doplňte `CHANGELOG.md` a po nasazení označte commit tagem: `git tag -a v1.0.2 -m "…"` a `git push origin v1.0.2`.
-
 ### Diagnostika ukládání a otevírání
 
 Aplikace zapisuje do konzole prohlížeče nenápadné záznamy s předponou `[mapa]` – jen názvy kroků (klik, výběr souboru, oprávnění, šifrování, zápis, hotovo / zrušeno / chyba), nikdy obsah mapy ani heslo. Když ukládání na některém počítači nefunguje: F12 → **Console** → v nabídce úrovní zapněte **Verbose**, zopakujte akci a pošlete řádky začínající `[mapa]`. Poslední řádek ukáže, kde se operace zastavila.
@@ -261,7 +255,7 @@ Každá vydaná verze má tag (`v1.0.0`, `v1.0.1`…, přehled v `CHANGELOG.md`)
 
 **A) Rychle nasadit starší verzi (doporučeno)** – nic se nemaže, větev `main` zůstává:
 1. Na GitHubu otevřete repozitář → záložka **Actions** → vlevo **Nasazení na GitHub Pages**.
-2. Vpravo **Run workflow** → větev nechte `main` → do pole **Tag nebo commit k nasazení** napište např. `v1.0.0` → **Run workflow**.
+2. Vpravo **Run workflow** → větev nechte `main` → do pole **Tag nebo commit k nasazení** napište např. `v1.0.1` → **Run workflow**.
 3. Počkejte na zelenou fajfku (cca 1–2 minuty).
 4. Uživatelům se starší verze načte **při dalším otevření aplikace** (případně po obnovení stránky; otevřená aplikace ukáže lištu „Je k dispozici nová verze“ a zamknutá se obnoví sama). Kontrola: „⋯“ → O aplikaci → číslo verze.
 
@@ -274,7 +268,86 @@ git push
 ```
 Push do `main` automaticky nasadí vrácený stav.
 
-**Bezpečnost dat při návratu:** verze se stejnou `SCHEMA_VERSION` čtou navzájem stejné soubory (v1.0.0 i v1.0.1 mají schéma 4). Kdyby novější verze zvýšila schéma, starší verze její soubory neotevře a ukáže „Soubor je z novější verze aplikace“ – data v souboru se tím nepoškodí.
+Stejně se vrací i testovací verze (v repozitáři `mmfiser-test/MIND-MAP`).
+
+**Bezpečnost dat při návratu:** verze se stejnou `SCHEMA_VERSION` čtou navzájem stejné soubory (v1.0.0, v1.0.1 i v1.1.0 mají schéma 4). Návrat z v1.1.0 na v1.0.x je bezpečný: verze databáze se v1.1.0 nezměnila a zálohy před aktualizací starší verze jen ignoruje. Kdyby novější verze zvýšila schéma, starší verze její soubory neotevře a ukáže „Soubor je z novější verze aplikace“ – data v souboru se tím nepoškodí.
+
+## Testovací verze
+
+| | Ostrá verze | Testovací verze |
+| --- | --- | --- |
+| Adresa | https://mmfiser.github.io/MIND-MAP/ | https://mmfiser-test.github.io/MIND-MAP/ |
+| Repozitář | `mmfiser/MIND-MAP` | `mmfiser-test/MIND-MAP` |
+| Nasazuje se z | větve `main` (nebo ručně z tagu) | větve `test` (nebo ručně z libovolného ref) |
+| Sestavení | `npm run build` | `VITE_APP_ENV=test npm run build` |
+
+Testovací verze je **stejný kód**, sestavený s `VITE_APP_ENV=test`. Slouží k ověření změn dřív, než se dostanou k uživatelům. Návod pro testery je v [TESTOVANI.md](TESTOVANI.md).
+
+### Izolace od ostré verze
+
+1. **Jiný origin** – testovací verze běží pod jinou organizací (`mmfiser-test.github.io`), takže prohlížeč sám odděluje IndexedDB, localStorage, service worker i oprávnění k souborům.
+2. **Jiné názvy všeho, co aplikace ukládá** (druhá vrstva, kdyby testovací verze někdy běžela na stejném originu):
+
+   | | Ostrá | Testovací |
+   | --- | --- | --- |
+   | databáze IndexedDB | `mapa-projektu` | `mapa-projektu-test` |
+   | klíče localStorage | `mapa-…` | `mapa-test-…` |
+   | formát trezoru | `mapa-vault` | `mapa-vault-test` |
+   | formát souboru | `mapa-encrypted` | `mapa-encrypted-test` |
+   | přípona souboru | `.mapa`, `.mapa.txt` | `.mapa-test.txt` |
+   | mezipaměti service workeru | `workbox-precache-…` | `mapa-test-precache-…` |
+
+   Všechny názvy jsou jen v `src/env.ts`. Test (`tests/env.test.ts`) hlídá, že nikde jinde v kódu nejsou napsané natvrdo a že localStorage používá jen `src/lib/prefs.ts`.
+3. **Kontrola při startu** (`src/envGuard.ts`): testovací build se nespustí, pokud by měl kterýkoli ostrý název nebo běžel na ostré adrese (a ostrý build se nespustí na testovací adrese). Aplikace v tom případě neotevře databázi ani nesáhne na localStorage. Databáze má navíc vlastní pojistku přímo při vytvoření.
+4. **Service worker**: každá verze má vlastní obor (`/MIND-MAP/` na svém originu) a vlastní názvy mezipamětí, takže jedna nezachytí stránky ani nesmaže mezipaměť druhé.
+5. **Workflow**: prostředí se určuje podle organizace (`mmfiser-test` = test), ne podle ručně nastavené proměnné. Ostrý repozitář odmítne nasadit testovací build, testovací repozitář ostrý. Po buildu se kontroluje, že `index.html` je (resp. není) označený `[TEST]`.
+
+**Označení testovací verze:** stálý pruh „TESTOVACÍ VERZE – nepracujte zde se skutečnými daty“, oranžový akcent, titulek „[TEST] Mapa projektů“, v „⋯“ → O aplikaci prostředí a verze `X.Y.Z-test`.
+
+**Soubory:**
+- testovací verze ukládá `*.mapa-test.txt` s formátem `mapa-encrypted-test` a do jiných souborů zapisovat odmítne;
+- soubor z ostré verze otevře **jen jako kopii**: nezapamatuje si ho a „Uložit“ vždy vybere nový testovací soubor (ostrý soubor nikdy nepřepíše);
+- ostrá verze testovací soubor odmítne hláškou „Tento soubor pochází z testovací verze aplikace“.
+
+### Nasazení do testu
+
+Testovací repozitář dostává jen větev `test` (push z počítače, žádné tokeny ani tajné klíče):
+
+```bash
+git remote add test https://github.com/mmfiser-test/MIND-MAP.git   # jen poprvé
+git push --force test <vetev-se-zmenou>:test
+```
+
+Workflow v testovacím repozitáři spustí testy, testovací build a nasazení (cca 1–2 minuty). Starší stav do testu: Actions → **Run workflow** → pole „Tag nebo commit“.
+
+### Jak vydat novou verzi (ostrá verze)
+
+1. Změny se dělají ve vlastní větvi (např. `feature/…`, `fix/…`); `npm test` a `npm run build` musí projít.
+2. **Nasazení do testu** (viz výše) a ověření podle [TESTOVANI.md](TESTOVANI.md).
+3. **Po schválení:** zvýšit verzi v `package.json` (`npm version X.Y.Z --no-git-tag-version`; oprava = poslední číslo, nové funkce = prostřední), doplnit `CHANGELOG.md` (česky – z něj se uživatelům ukazuje „Co je nového“).
+4. Sloučit do `main` a pushnout – workflow nasadí ostrou verzi.
+5. Ověřit verzi na https://mmfiser.github.io/MIND-MAP/ („⋯“ → O aplikaci) a označit commit tagem: `git tag -a vX.Y.Z -m "…"` a `git push origin vX.Y.Z`.
+6. Uživatelé dostanou novou verzi při dalším otevření (zamknutá aplikace se obnoví sama, při práci se ukáže lišta „Je k dispozici nová verze“). Po aktualizaci se jim **jednou** ukáže „Aplikace byla aktualizována na verzi X“ s tlačítkem „Co je nového“.
+
+### Zálohy před aktualizací
+
+Při prvním spuštění nové verze (ještě před odemčením) a před každou migrací dat se zašifrovaný trezor zkopíruje tak, jak je, jako záloha s verzí aplikace a datem. Drží se poslední 3. Zálohy jsou v „⋯“ → O aplikaci → **Zálohy před aktualizací**:
+- **Obnovit** – porovnání (datum, zařízení, počet uzlů, verze) a potvrzení; současný stav se předtím uloží jako další záloha;
+- **Stáhnout jako soubor** – šifrovaný soubor mapy (stejné heslo); aplikace řekne, od které verze ho jde otevřít (schéma 4 = v1.0.0 a novější).
+
+Zálohy jsou ve stejné tabulce IndexedDB jako trezor (`backup:…`), **verze databáze se nemění** – starší verze aplikace databázi dál otevře a zálohy jen ignoruje.
+
+Když migrace dat v prohlížeči selže, data se nezmění: aplikace zůstane na zamykací obrazovce, ohlásí chybu a nabídne **Stáhnout původní data jako soubor**.
+
+### Pravidla pro `SCHEMA_VERSION`
+
+- Zvyšovat **jen když je to nutné** (změna struktury dat, kterou starší verze nepřečte správně). Nové volitelné údaje, které starší verze ignoruje, zvýšení nepotřebují.
+- Každé zvýšení musí mít:
+  1. migraci v `src/model/migrations.ts`,
+  2. **test migrace na skutečném souboru předchozí verze** (uložit soubor z předchozí verze aplikace do `tests/fixtures/` a otevřít ho v testu),
+  3. řádek v `SCHEMA_INTRODUCED_IN` (`src/storage/backups.ts`),
+  4. zápis v `CHANGELOG.md` s upozorněním: **„Soubory uložené touto verzí starší verze aplikace neotevře.“**
+- Návrat na starší verzi pak znamená, že novější soubory neotevře (data se nepoškodí); k dispozici jsou zálohy před aktualizací.
 
 ## Formát souboru `.mapa`
 
@@ -296,6 +369,7 @@ Soubor je JSON obálka s nešifrovanou hlavičkou a šifrovaným obsahem:
 - **Hlavička slouží jako AAD** (additional authenticated data) pro AES-GCM. Jakákoli změna hlavičky nebo obsahu způsobí selhání dešifrování.
 - **Klíč** se odvozuje z hesla přes PBKDF2-SHA-256 se 600 000 iteracemi. Sůl souboru se pamatuje, takže při dalších uloženích se mění jen IV (nový náhodný při každém zápisu) a klíč se neodvozuje znovu.
 - **Na Androidu** se soubor ukládá jako `<název>.mapa.txt` s MIME `text/plain`, aby ho OneDrive a výběr souborů bez potíží přijaly. Obsah je stejný a aplikace otevře obě přípony.
+- **Testovací verze** používá formát `"mapa-encrypted-test"` a příponu `.mapa-test.txt` (viz Testovací verze).
 - **Lokální kopie v IndexedDB** používá stejný formát obálky s `"format": "mapa-vault"`. Je to jeden záznam s celým dokumentem a s vlastní solí.
 
 ### Verze a konflikty

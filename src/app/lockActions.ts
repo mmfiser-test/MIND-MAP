@@ -8,7 +8,7 @@ import { data, run } from './actions';
 
 export function setGlobalLock(on: boolean): void {
   useUiStore.getState().set({ globalLock: on });
-  writeFlag('mapa-global-lock', on);
+  writeFlag('global-lock', on);
 }
 
 export function toggleGlobalLock(): void {

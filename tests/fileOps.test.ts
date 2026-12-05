@@ -336,3 +336,20 @@ describe('dialogy aplikace se nepřepisují bez odpovědi', () => {
     await expect(second).resolves.toBe('x');
   });
 });
+
+describe('v1.1.0 – testovací soubor v ostré verzi', () => {
+  it('ostrá verze testovací soubor neotevře a řekne proč', async () => {
+    const { encryptJson, randomBytes, serializeEnvelope } = await import('../src/crypto/envelope');
+    const key = await aesKey();
+    const env = await encryptJson(key, { format: 'mapa-encrypted-test', salt: randomBytes(16), iterations: 600_000 }, createEmptyDocument('T'));
+    h.openFsa.mockResolvedValueOnce({ text: serializeEnvelope(env), name: 'x.mapa-test.txt', handle: fakeHandle('x.mapa-test.txt') });
+    const before = useDocStore.getState().doc;
+    const p = openFromFile();
+    await vi.waitFor(() => expect(useUiStore.getState().choice).not.toBeNull());
+    expect(useUiStore.getState().choice?.message).toMatch(/^Tento soubor pochází z testovací verze aplikace/);
+    answer('ok');
+    await p;
+    expect(useDocStore.getState().doc).toBe(before);
+    expect(h.settings.fileHandle).toBeNull();
+  });
+});

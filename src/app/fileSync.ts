@@ -11,7 +11,6 @@ import {
   decryptJson,
   encryptJson,
   fromBase64,
-  parseEnvelope,
   randomBytes,
   serializeEnvelope,
   toBase64,
@@ -54,6 +53,8 @@ import { useDocStore } from '../store/docStore';
 import { askPassword, choose, toast, useUiStore } from '../store/uiStore';
 import { notifyDateConflicts, notifyMigrationReport } from './dateCheck';
 import { getSettings, updateSettings } from './session';
+import { IS_TEST, NAMES } from '../env';
+import { isTestFileName, parseMapFile } from './fileFormat';
 
 const fmt = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'medium' });
 const fmtDate = (iso: string) => {
@@ -61,7 +62,7 @@ const fmtDate = (iso: string) => {
   return Number.isNaN(d.getTime()) ? '—' : fmt.format(d);
 };
 
-function versionRows(doc: MapDocument, extra?: [string, string][]): [string, string][] {
+export function versionRows(doc: MapDocument, extra?: [string, string][]): [string, string][] {
   return [
     ['Poslední změna', fmtDate(doc.meta.updatedAt)],
     ['Zařízení', doc.meta.deviceName || '—'],
@@ -71,7 +72,7 @@ function versionRows(doc: MapDocument, extra?: [string, string][]): [string, str
   ];
 }
 
-async function showError(title: string, message: string): Promise<void> {
+export async function showError(title: string, message: string): Promise<void> {
   await choose({ title, message, options: [{ value: 'ok', label: 'Rozumím', variant: 'primary' }] });
 }
 
@@ -79,7 +80,15 @@ async function showError(title: string, message: string): Promise<void> {
  * Dešifruje obálku souboru. Nejdřív zkusí heslo sezení; když nesedí,
  * nabídne zadání hesla k tomuto souboru. Vrací null při zrušení.
  */
-async function decryptFileEnvelope(env: Envelope): Promise<unknown | null> {
+export async function decryptFileEnvelope(
+  env: Envelope,
+  texts: { title: string; message: string; confirmLabel: string } = {
+    title: 'Heslo k souboru',
+    message:
+      'Soubor nejde odemknout heslem této aplikace. Buď je zašifrovaný jiným heslem, nebo je poškozený. Zadejte heslo k souboru.',
+    confirmLabel: 'Odemknout soubor',
+  },
+): Promise<unknown | null> {
   try {
     return await decryptJson(await keyForSalt(env.salt, env.kdf.iterations), env);
   } catch (e) {
@@ -87,13 +96,7 @@ async function decryptFileEnvelope(env: Envelope): Promise<unknown | null> {
   }
   let error: string | undefined;
   for (;;) {
-    const pw = await askPassword({
-      title: 'Heslo k souboru',
-      message:
-        'Soubor nejde odemknout heslem této aplikace. Buď je zašifrovaný jiným heslem, nebo je poškozený. Zadejte heslo k souboru.',
-      confirmLabel: 'Odemknout soubor',
-      error,
-    });
+    const pw = await askPassword({ ...texts, error });
     if (pw === null) return null;
     useUiStore.getState().set({ busy: 'Odemykám soubor…' });
     try {
@@ -110,12 +113,17 @@ async function decryptFileEnvelope(env: Envelope): Promise<unknown | null> {
   }
 }
 
-async function adoptFile(name: string, handle: FileSystemFileHandle | null, env: Envelope): Promise<void> {
+async function adoptFile(name: string, handle: FileSystemFileHandle | null, env: Envelope, copy = false): Promise<void> {
   const fileName = baseName(name);
   useUiStore.getState().set({ fileName });
   try {
     await withTimeout(
-      updateSettings({ fileName, fileHandle: handle, fileSalt: env.salt, fileIterations: env.kdf.iterations }),
+      // Kopie ostrého souboru v testu: nic si z něj nepamatovat (nový soubor, nová sůl, heslo testovací verze).
+      updateSettings(
+        copy
+          ? { fileName, fileHandle: null, fileSalt: null, fileIterations: null }
+          : { fileName, fileHandle: handle, fileSalt: env.salt, fileIterations: env.kdf.iterations },
+      ),
       STORE_TIMEOUT_MS,
       'uložení nastavení',
     );
@@ -216,8 +224,9 @@ async function openFromFileInner(): Promise<void> {
   debugLog('otevřít: soubor vybrán');
 
   let env: Envelope;
+  let productionCopy = false;
   try {
-    env = parseEnvelope(opened.text, FILE_FORMAT);
+    ({ env, productionCopy } = parseMapFile(opened.text));
   } catch (e) {
     return showError('Soubor nelze otevřít', e instanceof EnvelopeFormatError ? e.message : 'Neplatný soubor.');
   }
@@ -250,6 +259,20 @@ async function openFromFileInner(): Promise<void> {
     useUiStore.getState().set({ busy: null });
   }
 
+  if (productionCopy) {
+    // Testovací verze: ostrý soubor jen jako kopie – bez odkazu na soubor, uložení vytvoří nový testovací soubor.
+    debugLog('otevřít: ostrý soubor jako kopie (testovací verze)');
+    opened = { ...opened, handle: null, name: `${baseName(opened.name)}-test` };
+  }
+  const announceCopy = () => {
+    if (productionCopy) {
+      void showError(
+        'Otevřeno jako kopie',
+        'Tento soubor pochází z ostré verze. Testovací verze ho otevřela jen jako kopii: původní soubor se nikdy nezmění a „Uložit“ vytvoří nový testovací soubor (.mapa-test.txt). Testovací soubory nikdy nepřenášejte zpět do ostré verze.',
+      );
+    }
+  };
+
   const { doc, dirty, baseRevision } = useDocStore.getState();
   if (!doc) return;
   const decision = decideOnOpen({
@@ -263,8 +286,9 @@ async function openFromFileInner(): Promise<void> {
 
   if (decision === 'load') {
     loadFromFile(fileDoc);
-    await adoptFile(opened.name, opened.handle, env);
+    await adoptFile(opened.name, opened.handle, env, productionCopy);
     toast(`Otevřeno: ${opened.name}`, 'success');
+    announceCopy();
     return;
   }
 
@@ -287,8 +311,9 @@ async function openFromFileInner(): Promise<void> {
     });
     if (r !== 'replace') return;
     loadFromFile(fileDoc);
-    await adoptFile(opened.name, opened.handle, env);
+    await adoptFile(opened.name, opened.handle, env, productionCopy);
     toast('Mapa ze souboru otevřena.', 'success');
+    announceCopy();
     return;
   }
 
@@ -310,13 +335,15 @@ async function openFromFileInner(): Promise<void> {
   });
   if (r === 'file') {
     loadFromFile(fileDoc);
-    await adoptFile(opened.name, opened.handle, env);
+    await adoptFile(opened.name, opened.handle, env, productionCopy);
     toast('Načtena verze ze souboru.', 'success');
+    announceCopy();
   } else if (r === 'local') {
     // Pracovní kopie se naváže na revizi souboru – další uložení soubor přepíše.
     useDocStore.getState().rebase(Math.max(fileDoc.meta.revision, baseRevision));
-    await adoptFile(opened.name, opened.handle, env);
+    await adoptFile(opened.name, opened.handle, env, productionCopy);
     toast('Ponechána pracovní kopie. Uložte ji do souboru.', 'info');
+    announceCopy();
   }
 }
 
@@ -331,7 +358,13 @@ async function checkRemoteBeforeOverwrite(handle: FileSystemFileHandle): Promise
   try {
     const text = await withTimeout(readHandle(handle), WRITE_TIMEOUT_MS, 'čtení souboru před přepsáním');
     if (!text.trim()) return true;
-    const env = parseEnvelope(text, FILE_FORMAT);
+    const parsed = parseMapFile(text);
+    if (parsed.productionCopy) {
+      // Pojistka: testovací verze nikdy nepřepíše soubor ostré verze.
+      await showError('Soubor nelze přepsat', 'Vybraný soubor pochází z ostré verze. Testovací verze do něj nezapisuje – použijte „Uložit jako“.');
+      return false;
+    }
+    const env = parsed.env;
     remote = migrateDocument(await decryptJson(await keyForSalt(env.salt, env.kdf.iterations), env));
   } catch {
     return true; // nečitelný/jiný obsah – přepsání potvrdil uživatel výběrem souboru
@@ -402,11 +435,11 @@ async function downloadCurrent(reason?: string): Promise<boolean> {
   const enc = await encryptCurrent();
   if (!enc) return false;
   const fileName = getSettings().fileName || 'mapa';
-  download(enc.text, `${fileName}.mapa.txt`);
+  download(enc.text, `${fileName}${NAMES.downloadExt}`);
   debugLog('uložit: staženo');
   useDocStore.getState().markSaved(enc.revision, { nodes: enc.toSave.nodes, edges: enc.toSave.edges });
   await rememberSaved(fileName, null, enc.salt, enc.iterations);
-  toast(reason ?? `Soubor „${fileName}.mapa.txt“ je ve Stažených souborech – přesuňte ho na OneDrive.`, 'info');
+  toast(reason ?? `Soubor „${fileName}${NAMES.downloadExt}“ je ve Stažených souborech – přesuňte ho na OneDrive.`, 'info');
   return true;
 }
 
@@ -428,6 +461,23 @@ async function offerDownloadAfterTimeout(): Promise<void> {
   }
 }
 
+/**
+ * Výběr cílového souboru. Testovací verze zapisuje jen do souborů *.mapa-test.txt
+ * (soubor ostré verze tak nemůže přepsat ani omylem).
+ */
+async function pickTarget(fileName: string, step: string): Promise<FileSystemFileHandle> {
+  const handle = await nativeDialog(() => pickSaveHandle(fileName), step);
+  if (IS_TEST && !isTestFileName(handle.name)) {
+    debugLog('uložit: odmítnut netestovací soubor');
+    await showError(
+      'Testovací verze ukládá jen do testovacích souborů',
+      `Zvolte název končící „${NAMES.saveExt}“. Soubor „${handle.name}“ zůstal beze změny.`,
+    );
+    throw new UserCancelled();
+  }
+  return handle;
+}
+
 /** „Uložit“ / „Uložit jako“. Volat přímo z kliknutí. */
 export function saveToFile(saveAs = false): Promise<void> {
   debugLog('uložit: klik', saveAs ? '(uložit jako)' : '');
@@ -447,7 +497,7 @@ async function saveToFileInner(saveAs: boolean): Promise<void> {
     if (fsa) {
       try {
         if (saveAs || !settings.fileHandle) {
-          handle = await nativeDialog(() => pickSaveHandle(fileName), 'uložit: výběr souboru');
+          handle = await pickTarget(fileName, 'uložit: výběr souboru');
           fileName = baseName(handle.name);
         } else {
           handle = settings.fileHandle;
@@ -495,13 +545,13 @@ async function saveToFileInner(saveAs: boolean): Promise<void> {
     } else if (!isTouch()) {
       // Notebook bez přímého zápisu: stažení (sdílecí okno systému by tu jen mátlo).
       ui.set({ busy: null });
-      download(enc.text, `${fileName}.mapa.txt`);
+      download(enc.text, `${fileName}${NAMES.downloadExt}`);
       debugLog('uložit: staženo');
       if (!fsa && !isFileSystemAccessBlocked()) {
         await choose({
           title: 'Soubor je ve Stažených souborech',
           message:
-            `Tento prohlížeč neumí ukládat přímo do zvolené složky, proto se soubor „${fileName}.mapa.txt“ stáhl do složky Stažené soubory. ` +
+            `Tento prohlížeč neumí ukládat přímo do zvolené složky, proto se soubor „${fileName}${NAMES.downloadExt}“ stáhl do složky Stažené soubory. ` +
             'Přesuňte ho do OneDrive. Pro přímé ukládání na OneDrive otevřete aplikaci v Google Chrome nebo Microsoft Edge.',
           options: [{ value: 'ok', label: 'Rozumím', variant: 'primary' }],
         });
@@ -551,7 +601,7 @@ async function writeWithFallback(
       if (isPolicyBlock(e)) {
         // Zásady prohlížeče zápis zakazují – další pokusy nemají smysl.
         disableFsa(e);
-        download(text, `${fileName}.mapa.txt`);
+        download(text, `${fileName}${NAMES.downloadExt}`);
         toast(POLICY_SAVE_MSG, 'info');
         return { handle: null };
       }
@@ -567,18 +617,18 @@ async function writeWithFallback(
         ],
       });
       if (r === 'download') {
-        download(text, `${fileName}.mapa.txt`);
+        download(text, `${fileName}${NAMES.downloadExt}`);
         toast('Soubor je ve složce Stažené soubory – přesuňte ho na OneDrive.', 'info');
         return { handle: null };
       }
       if (r !== 'other') return null;
       try {
-        current = await nativeDialog(() => pickSaveHandle(fileName), 'uložit: výběr jiného souboru');
+        current = await pickTarget(fileName, 'uložit: výběr jiného souboru');
       } catch (err) {
         if (err instanceof UserCancelled) return null;
         if (isFsaBroken(err)) {
           disableFsa(err);
-          download(text, `${fileName}.mapa.txt`);
+          download(text, `${fileName}${NAMES.downloadExt}`);
           toast(POLICY_SAVE_MSG, 'info');
           return { handle: null };
         }
@@ -601,7 +651,7 @@ async function shareWithRetry(text: string, fileName: string): Promise<boolean> 
       await choose({
         title: 'Soubor je ve Stažených souborech',
         message:
-          `Tento prohlížeč neumí ukládat přímo do zvolené složky, proto se soubor „${fileName}.mapa.txt“ stáhl do složky Stažené soubory. ` +
+          `Tento prohlížeč neumí ukládat přímo do zvolené složky, proto se soubor „${fileName}${NAMES.downloadExt}“ stáhl do složky Stažené soubory. ` +
           'Přesuňte ho do OneDrive. Pro přímé ukládání na OneDrive otevřete aplikaci v Google Chrome nebo Microsoft Edge.',
         options: [{ value: 'ok', label: 'Rozumím', variant: 'primary' }],
       });
@@ -620,7 +670,7 @@ async function shareWithRetry(text: string, fileName: string): Promise<boolean> 
         ],
       });
       if (r === 'download') {
-        download(text, `${fileName}.mapa.txt`);
+        download(text, `${fileName}${NAMES.downloadExt}`);
         return true;
       }
       if (r !== 'share') return false;

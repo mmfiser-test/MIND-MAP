@@ -4,9 +4,12 @@
  * Hlavička se používá jako AAD – její změna způsobí selhání dešifrování.
  */
 
+import { NAMES } from '../env';
+
 export const KDF_ITERATIONS = 600_000;
-export const FILE_FORMAT = 'mapa-encrypted';
-export const VAULT_FORMAT = 'mapa-vault';
+/** Formáty podle prostředí (ostrá / testovací verze) – viz env.ts. */
+export const FILE_FORMAT = NAMES.fileFormat;
+export const VAULT_FORMAT = NAMES.vaultFormat;
 export const ENVELOPE_VERSION = 1;
 
 export interface EnvelopeHeader {
