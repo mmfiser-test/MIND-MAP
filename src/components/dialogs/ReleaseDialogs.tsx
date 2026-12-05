@@ -89,8 +89,9 @@ export function ChangelogDialog() {
     useUiStore.getState().set({ changelogOpen: false });
     if (useUiStore.getState().updatedFrom !== null) dismissUpdateNotice();
   };
-  let sections = from !== null ? sectionsSince(from || null, __APP_SEMVER__) : [];
-  if (!sections.length) sections = CHANGELOG.slice(0, 3);
+  const visible = (list: typeof CHANGELOG) => list.filter((s) => s.lines.some((l) => l.trim()));
+  let sections = from !== null ? visible(sectionsSince(from || null, __APP_SEMVER__)) : [];
+  if (!sections.length) sections = visible(CHANGELOG).slice(0, 3);
   return (
     <Dialog title="Co je nového" onClose={close} wide className="changelog-dialog" footer={<button className="btn primary" onClick={close} data-autofocus>Zavřít</button>}>
       {sections.map((s) => (
