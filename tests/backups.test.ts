@@ -8,6 +8,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   download: null as unknown as ReturnType<typeof import('vitest').vi.fn>,
   settings: { fileName: 'mapa' } as Record<string, unknown>,
+  /** Má nová verze v CHANGELOG změny pro uživatele (= oznámení)? */
+  notify: true,
+}));
+vi.mock('../src/app/changelog', async (orig) => ({
+  ...(await orig<typeof import('../src/app/changelog')>()),
+  shouldNotifyUpdate: () => h.notify,
 }));
 
 vi.mock('../src/storage/db', async () => (await import('./helpers/fakeDb')).createFakeDbModule());
@@ -63,6 +69,7 @@ beforeEach(() => {
   fake._vault.clear();
   fake._settings.clear();
   h.download = vi.fn();
+  h.notify = true;
   lockSession();
   useDocStore.getState().unload();
   useUiStore.getState().set({ choice: null, password: null, busy: null, toasts: [], updatedFrom: null, phase: 'loading' });
@@ -126,6 +133,26 @@ describe('zálohy před aktualizací', () => {
     const [b] = await listBackups();
     expect(b!.meta.fromVersion).toBeNull();
     expect(useUiStore.getState().updatedFrom).toBe('');
+  });
+
+  it('verze bez změn pro uživatele (značka „bez oznámení“): záloha ano, oznámení ne', async () => {
+    h.notify = false;
+    await createVault(PW, docWith('A'));
+    lockSession();
+    await fake.saveSettings({ lastAppVersion: '1.0.1' });
+    await boot();
+    expect(await listBackups()).toHaveLength(1);
+    expect(useUiStore.getState().updatedFrom).toBeNull();
+    expect(fake._settings.get('lastAppVersion')).toBe(__APP_SEMVER__);
+  });
+
+  it('nezavřené oznámení ze starší verze se po další aktualizaci neukáže', async () => {
+    await createVault(PW, docWith('A'));
+    lockSession();
+    await fake.saveSettings({ lastAppVersion: __APP_SEMVER__ });
+    localStorage.setItem('mapa-update-notice', JSON.stringify({ from: '1.0.1', to: '1.1.0' }));
+    await boot();
+    expect(useUiStore.getState().updatedFrom).toBeNull();
   });
 
   it('obnovení zálohy: porovnání, potvrzení, současný stav se zazálohuje', async () => {

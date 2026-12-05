@@ -14,6 +14,7 @@ import { VaultMigrationError, closeVault, createVault, unlockVault } from '../st
 import { createBackup } from '../storage/backups';
 import { debugLog } from '../lib/async';
 import { offerOriginalDownload } from './backupActions';
+import { shouldNotifyUpdate } from './changelog';
 import { getPref, removePref, setPref } from '../lib/prefs';
 import { useDocStore } from '../store/docStore';
 import { useUiStore, type PersistStatus } from '../store/uiStore';
@@ -70,7 +71,11 @@ async function noteAppUpdate(previous: string): Promise<void> {
   }
   debugLog('záloha před aktualizací: hotovo', previous || '(starší verze)', '→', __APP_SEMVER__);
   // Oznámení se pamatuje, dokud ho uživatel nezavře (stránka se po aktualizaci může ještě jednou obnovit).
-  setPref(UPDATE_NOTICE_KEY, JSON.stringify({ from: previous, to: __APP_SEMVER__ }));
+  if (shouldNotifyUpdate(previous || null, __APP_SEMVER__)) {
+    setPref(UPDATE_NOTICE_KEY, JSON.stringify({ from: previous, to: __APP_SEMVER__ }));
+  } else {
+    debugLog('aktualizace bez oznámení (interní verze)');
+  }
   await updateSettings({ lastAppVersion: __APP_SEMVER__ });
 }
 

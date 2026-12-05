@@ -1,23 +1,37 @@
 # Přehled změn
 
-Verze se číslují `hlavní.vedlejší.oprava`. Každá verze má v gitu tag (`v1.0.0`, `v1.0.1`…), na který se dá vrátit – postup je v README v části „Návrat k předchozí verzi“. Číslo verze, datum sestavení a commit ukazuje aplikace v „⋯“ → O aplikaci.
+Verze se číslují `hlavní.vedlejší.oprava`. Tento přehled se uživatelům ukazuje v aplikaci („Co je nového“); části mezi `<!-- interní -->` a `<!-- /interní -->` jsou jen pro správce a v aplikaci se nezobrazí. Verze se značkou `<!-- bez oznámení -->` po aktualizaci nevyvolá oznámení. Každá verze má v gitu tag (`v1.0.0`, `v1.0.1`…), na který se dá vrátit – postup je v README v části „Návrat k předchozí verzi“. Číslo verze, datum sestavení a commit ukazuje aplikace v „⋯“ → O aplikaci.
 
-## v1.1.0 – testovací verze a zálohy před aktualizací (5. 12. 2026)
+## v1.1.1 – oznámení o aktualizaci jen u změn pro uživatele (5. 12. 2026)
+<!-- bez oznámení -->
+
+<!-- interní -->
+**Pro správce**
+- Oznámení „Aplikace byla aktualizována“ se ukáže jen u verzí, které mají v tomto přehledu změny pro uživatele (verze se značkou `<!-- bez oznámení -->` ho nevyvolají). Pro v1.1.0 a v1.1.1 se oznámení nezobrazí; uživatelům, kterým se po v1.1.0 už ukázalo a nezavřeli ho, zmizí.
+- „Co je nového“ v aplikaci vynechává části označené jako interní (testovací verze, postup vydávání).
+
+Formát dat ani `SCHEMA_VERSION` (4) se nemění.
+<!-- /interní -->
+
+## v1.1.0 – zálohy před aktualizací (5. 12. 2026)
+<!-- bez oznámení -->
 
 **Přidáno**
-- Po aktualizaci se jednou zobrazí oznámení **„Aplikace byla aktualizována na verzi X“** s tlačítkem **Co je nového** (tento přehled změn). Najdete ho i v „⋯“ → O aplikaci.
 - **Zálohy před aktualizací:** před prvním spuštěním nové verze a před každým převodem dat si aplikace v prohlížeči uloží zašifrovanou kopii předchozího stavu (poslední 3 kopie s verzí a datem).
 - V „⋯“ → O aplikaci je sekce **Zálohy před aktualizací** s tlačítky **Obnovit** (s porovnáním obou verzí a potvrzením; současný stav se předtím také zazálohuje) a **Stáhnout jako soubor** (šifrovaný soubor mapy, který otevře i starší verze aplikace se stejným schématem).
 - Když se data v prohlížeči nepodaří převést do nové verze, aplikace je nezmění, ohlásí chybu a nabídne **Stáhnout původní data jako soubor**.
-- **Testovací verze** na samostatné adrese pro ověřování změn před vydáním. Je výrazně označená (pruh „TESTOVACÍ VERZE“, oranžová barva, „[TEST]“ v titulku) a má úplně oddělená data i soubory (`.mapa-test.txt`).
+- Po budoucích aktualizacích se jednou zobrazí oznámení **„Aplikace byla aktualizována na verzi X“** s tlačítkem **Co je nového**. Přehled změn najdete i v „⋯“ → O aplikaci.
+
+<!-- interní -->
+**Pro správce**
+- **Testovací verze** na samostatné adrese (https://mmfiser-test.github.io/MIND-MAP/) pro ověřování změn před vydáním. Je výrazně označená (pruh „TESTOVACÍ VERZE“, oranžová barva, „[TEST]“ v titulku) a má úplně oddělená data i soubory (`.mapa-test.txt`).
 - Ostrá verze odmítne soubor z testovací verze hláškou „Tento soubor pochází z testovací verze aplikace“.
 - V „⋯“ → O aplikaci je uvedené prostředí (ostrá / testovací verze).
-
-**Pro správce**
 - Postup vydávání: větev → testovací verze → schválení → `main` s novou verzí, záznamem zde a tagem (README, „Jak vydat novou verzi“).
 - Ruční nasazení libovolného tagu zůstává (README, „Návrat k předchozí verzi“).
 
 Formát dat ani `SCHEMA_VERSION` (4) se nemění a verze databáze v prohlížeči také ne – soubory uložené ve v1.1.0 otevře i v1.0.0 a návrat na v1.0.x je bezpečný (zálohy starší verze jen ignoruje).
+<!-- /interní -->
 
 ## v1.0.1 – oprava ukládání (24. 11. 2026)
 

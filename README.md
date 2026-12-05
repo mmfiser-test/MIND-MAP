@@ -325,9 +325,11 @@ Workflow v testovacím repozitáři spustí testy, testovací build a nasazení 
 1. Změny se dělají ve vlastní větvi (např. `feature/…`, `fix/…`); `npm test` a `npm run build` musí projít.
 2. **Nasazení do testu** (viz výše) a ověření podle [TESTOVANI.md](TESTOVANI.md).
 3. **Po schválení:** zvýšit verzi v `package.json` (`npm version X.Y.Z --no-git-tag-version`; oprava = poslední číslo, nové funkce = prostřední), doplnit `CHANGELOG.md` (česky – z něj se uživatelům ukazuje „Co je nového“).
+   - Části jen pro správce (testovací verze, postup vydávání, technické poznámky) dejte mezi `<!-- interní -->` a `<!-- /interní -->` – v aplikaci se nezobrazí.
+   - Verze bez změn pro uživatele (technické úpravy, interní funkce) označte řádkem `<!-- bez oznámení -->` hned pod nadpisem verze – po aktualizaci se pak uživatelům neukáže oznámení „Aplikace byla aktualizována“. Oznámení se ukáže, jen když aspoň jedna verze od poslední, kterou uživatel měl, má text pro uživatele.
 4. Sloučit do `main` a pushnout – workflow nasadí ostrou verzi.
 5. Ověřit verzi na https://mmfiser.github.io/MIND-MAP/ („⋯“ → O aplikaci) a označit commit tagem: `git tag -a vX.Y.Z -m "…"` a `git push origin vX.Y.Z`.
-6. Uživatelé dostanou novou verzi při dalším otevření (zamknutá aplikace se obnoví sama, při práci se ukáže lišta „Je k dispozici nová verze“). Po aktualizaci se jim **jednou** ukáže „Aplikace byla aktualizována na verzi X“ s tlačítkem „Co je nového“.
+6. Uživatelé dostanou novou verzi při dalším otevření (zamknutá aplikace se obnoví sama, při práci se ukáže lišta „Je k dispozici nová verze“). Po aktualizaci se jim **jednou** ukáže „Aplikace byla aktualizována na verzi X“ s tlačítkem „Co je nového“ (jen u verzí se změnami pro uživatele, viz bod 3).
 
 ### Zálohy před aktualizací
 
