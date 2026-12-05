@@ -5,3 +5,10 @@ dist
 
 # výkonový test – generovaná data (nikdy nenasazovat)
 scripts/perf/out/
+
+# Lokální zálohy (nenahrávat na GitHub)
+_zaloha/
+
+# Osobní dokumentace (mimo repozitář)
+DOKUMENTACE.md
+Mapa_projektu_dokumentace.docx
