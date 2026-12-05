@@ -5,6 +5,8 @@
  *    (Sdílet → OneDrive) nebo stažení pro uložení.
  */
 
+import { IS_TEST, NAMES } from '../env';
+
 interface PermissionCapableHandle extends FileSystemFileHandle {
   queryPermission?(d: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
   requestPermission?(d: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
@@ -53,9 +55,9 @@ export class UserCancelled extends Error {
 
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
-/** Název souboru bez přípon .mapa / .txt. */
+/** Název souboru bez přípon .mapa / .mapa-test / .txt. */
 export function baseName(name: string): string {
-  return name.replace(/\.txt$/i, '').replace(/\.mapa$/i, '').replace(/\.json$/i, '') || 'mapa';
+  return name.replace(/\.txt$/i, '').replace(/\.mapa-test$/i, '').replace(/\.mapa$/i, '').replace(/\.json$/i, '') || 'mapa';
 }
 
 export interface OpenedFile {
@@ -70,6 +72,9 @@ const FSA_TYPES = [
     accept: { 'application/octet-stream': ['.mapa'], 'text/plain': ['.txt'] },
   },
 ];
+
+/** Testovací verze ukládá jen do souborů *.mapa-test.txt. */
+const SAVE_TYPES = IS_TEST ? [{ description: 'Testovací mapa', accept: { 'text/plain': ['.txt'] } }] : FSA_TYPES;
 
 /** Otevře soubor. Musí se volat přímo z uživatelské akce (klik). */
 /** Výběr souboru přes File System Access (notebook). */
@@ -132,7 +137,7 @@ function pickWithInput(): Promise<File> {
 /** Vybere cílový soubor pro „Uložit jako“ (notebook). Volat hned z kliknutí. */
 export async function pickSaveHandle(suggestedBase: string): Promise<FileSystemFileHandle> {
   try {
-    return await w.showSaveFilePicker!({ suggestedName: `${suggestedBase}.mapa`, types: FSA_TYPES });
+    return await w.showSaveFilePicker!({ suggestedName: `${suggestedBase}${NAMES.saveExt}`, types: SAVE_TYPES });
   } catch (e) {
     if (isAbort(e)) throw new UserCancelled();
     throw e;
@@ -166,7 +171,7 @@ export async function writeHandle(handle: FileSystemFileHandle, text: string): P
 
 /** Android: uloží přes Sdílet (OneDrive…), jinak stažením. Vrací použitou metodu. */
 export async function shareOrDownload(text: string, base: string): Promise<'share' | 'download'> {
-  const name = `${base}.mapa.txt`;
+  const name = `${base}${NAMES.downloadExt}`;
   const file = new File([text], name, { type: 'text/plain' });
   const nav = navigator as Navigator & { canShare?(d: ShareData): boolean };
   if (typeof nav.share === 'function' && typeof nav.canShare === 'function' && nav.canShare({ files: [file] })) {

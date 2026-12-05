@@ -6,10 +6,30 @@
  */
 import Dexie, { type Table } from 'dexie';
 import type { Envelope } from '../crypto/envelope';
+import { APP_ENV, NAMES } from '../env';
+import { assertDbAllowed } from '../envGuard';
 
+/** Údaje o záloze před aktualizací (nešifrované – žádná uživatelská data). */
+export interface BackupMeta {
+  /** ISO datum vytvoření. */
+  createdAt: string;
+  /** Verze aplikace, která data naposledy používala (null = neznámá, starší než 1.1.0). */
+  fromVersion: string | null;
+  /** Verze aplikace, která zálohu vytvořila. */
+  toVersion: string;
+  reason: 'update' | 'migration' | 'restore';
+}
+
+/**
+ * Záznam trezoru. `main` = pracovní kopie; `backup:<čas>` = zálohy před
+ * aktualizací (v1.1.0). Zálohy jsou ve stejné tabulce záměrně: nemění se tím
+ * verze databáze, takže na starší verzi aplikace se dá kdykoli vrátit
+ * (ta zálohy jen ignoruje).
+ */
 export interface VaultRecord {
-  id: 'main';
+  id: string;
   envelope: Envelope;
+  backup?: BackupMeta;
 }
 
 export interface SettingRecord {
@@ -22,7 +42,8 @@ class MapaDB extends Dexie {
   settings!: Table<SettingRecord, string>;
 
   constructor() {
-    super('mapa-projektu');
+    assertDbAllowed(APP_ENV, NAMES.dbName);
+    super(NAMES.dbName);
     this.version(1).stores({
       vault: 'id',
       settings: 'key',
@@ -55,6 +76,8 @@ export interface Settings {
   fileIterations: number | null;
   /** FileSystemFileHandle (jen notebook s File System Access API). */
   fileHandle: FileSystemFileHandle | null;
+  /** Verze aplikace, která data naposledy spustila (v1.1.0+; prázdné = starší verze). */
+  lastAppVersion: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -68,6 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fileSalt: null,
   fileIterations: null,
   fileHandle: null,
+  lastAppVersion: '',
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -88,7 +112,7 @@ export async function readVault(): Promise<VaultRecord | undefined> {
 }
 
 export async function hasVault(): Promise<boolean> {
-  return (await db.vault.count()) > 0;
+  return (await db.vault.get('main')) !== undefined;
 }
 
 /** Smaže všechna lokální data (zapomenuté heslo). */

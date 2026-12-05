@@ -2,6 +2,23 @@
 
 Verze se číslují `hlavní.vedlejší.oprava`. Každá verze má v gitu tag (`v1.0.0`, `v1.0.1`…), na který se dá vrátit – postup je v README v části „Návrat k předchozí verzi“. Číslo verze, datum sestavení a commit ukazuje aplikace v „⋯“ → O aplikaci.
 
+## v1.1.0 – testovací verze a zálohy před aktualizací (5. 12. 2026)
+
+**Přidáno**
+- Po aktualizaci se jednou zobrazí oznámení **„Aplikace byla aktualizována na verzi X“** s tlačítkem **Co je nového** (tento přehled změn). Najdete ho i v „⋯“ → O aplikaci.
+- **Zálohy před aktualizací:** před prvním spuštěním nové verze a před každým převodem dat si aplikace v prohlížeči uloží zašifrovanou kopii předchozího stavu (poslední 3 kopie s verzí a datem).
+- V „⋯“ → O aplikaci je sekce **Zálohy před aktualizací** s tlačítky **Obnovit** (s porovnáním obou verzí a potvrzením; současný stav se předtím také zazálohuje) a **Stáhnout jako soubor** (šifrovaný soubor mapy, který otevře i starší verze aplikace se stejným schématem).
+- Když se data v prohlížeči nepodaří převést do nové verze, aplikace je nezmění, ohlásí chybu a nabídne **Stáhnout původní data jako soubor**.
+- **Testovací verze** na samostatné adrese pro ověřování změn před vydáním. Je výrazně označená (pruh „TESTOVACÍ VERZE“, oranžová barva, „[TEST]“ v titulku) a má úplně oddělená data i soubory (`.mapa-test.txt`).
+- Ostrá verze odmítne soubor z testovací verze hláškou „Tento soubor pochází z testovací verze aplikace“.
+- V „⋯“ → O aplikaci je uvedené prostředí (ostrá / testovací verze).
+
+**Pro správce**
+- Postup vydávání: větev → testovací verze → schválení → `main` s novou verzí, záznamem zde a tagem (README, „Jak vydat novou verzi“).
+- Ruční nasazení libovolného tagu zůstává (README, „Návrat k předchozí verzi“).
+
+Formát dat ani `SCHEMA_VERSION` (4) se nemění a verze databáze v prohlížeči také ne – soubory uložené ve v1.1.0 otevře i v1.0.0 a návrat na v1.0.x je bezpečný (zálohy starší verze jen ignoruje).
+
 ## v1.0.1 – oprava ukládání (24. 11. 2026)
 
 **Opraveno**

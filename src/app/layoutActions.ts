@@ -5,27 +5,20 @@
  */
 import { branchSize, type LayoutDir } from '../model/layout';
 import { setPositions } from '../model/hierarchy';
+import { getPref, setPref } from '../lib/prefs';
 import { toast, useUiStore } from '../store/uiStore';
 import { canvasApi, data, run } from './actions';
 import { layoutMany, type LayoutRequest, type LayoutResponse } from './layoutCore';
 
 export const WORKER_THRESHOLD = 300;
-const DIR_KEY = 'mapa-layout-dir';
+const DIR_KEY = 'layout-dir';
 
 export function lastLayoutDir(): LayoutDir {
-  try {
-    return localStorage.getItem(DIR_KEY) === 'down' ? 'down' : 'right';
-  } catch {
-    return 'right';
-  }
+  return getPref(DIR_KEY) === 'down' ? 'down' : 'right';
 }
 
 function rememberDir(dir: LayoutDir): void {
-  try {
-    localStorage.setItem(DIR_KEY, dir);
-  } catch {
-    /* nevadí */
-  }
+  setPref(DIR_KEY, dir);
 }
 
 function inWorker(req: LayoutRequest): Promise<LayoutResponse> {

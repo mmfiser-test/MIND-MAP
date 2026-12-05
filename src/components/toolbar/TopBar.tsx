@@ -48,6 +48,7 @@ import { lock, updateSettings } from '../../app/session';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { hasFileSystemAccess } from '../../storage/fileIO';
 import { useDocStore } from '../../store/docStore';
+import { setPref } from '../../lib/prefs';
 import { useUiStore, writeFlag } from '../../store/uiStore';
 import { Menu, type MenuEntry } from '../common/Menu';
 
@@ -120,26 +121,22 @@ export function TopBar() {
   const toggleTheme = () => {
     const t = ui().theme === 'dark' ? 'light' : 'dark';
     ui().set({ theme: t });
-    try {
-      localStorage.setItem('mapa-theme', t);
-    } catch {
-      /* nevadí */
-    }
+    setPref('theme', t);
   };
   const toggleHighlight = () => {
     const v = !ui().highlightLinks;
     ui().set({ highlightLinks: v });
-    writeFlag('mapa-highlight-links', v);
+    writeFlag('highlight-links', v);
   };
   const toggleAutoDetail = () => {
     const v = !ui().autoDetail;
     ui().set({ autoDetail: v });
-    writeFlag('mapa-auto-detail', v);
+    writeFlag('auto-detail', v);
   };
   const toggleScaleNodes = () => {
     const v = !ui().scaleNodes;
     ui().set({ scaleNodes: v });
-    writeFlag('mapa-scale-nodes', v);
+    writeFlag('scale-nodes', v);
   };
   const toggleFlag = (key: 'showMinimap' | 'showJoystick', storage: string) => {
     const v = !ui()[key];
@@ -164,10 +161,10 @@ export function TopBar() {
     },
     { key: 'collapseAll', label: 'Sbalit vše na projekty', icon: <FoldVertical size={18} />, onSelect: collapseAll },
     { key: 'expandAll', label: 'Rozbalit vše', icon: <UnfoldVertical size={18} />, onSelect: expandEverything },
-    { key: 'minimap', label: st.showMinimap ? 'Minimapa ✓' : 'Minimapa', icon: <MapIcon size={18} />, onSelect: () => toggleFlag('showMinimap', 'mapa-minimap') },
+    { key: 'minimap', label: st.showMinimap ? 'Minimapa ✓' : 'Minimapa', icon: <MapIcon size={18} />, onSelect: () => toggleFlag('showMinimap', 'minimap') },
     ...(touch
       ? [
-          { key: 'joystick', label: st.showJoystick ? 'Kruhový ovladač posunu ✓' : 'Kruhový ovladač posunu', icon: <Gamepad2 size={18} />, onSelect: () => toggleFlag('showJoystick', 'mapa-joystick') },
+          { key: 'joystick', label: st.showJoystick ? 'Kruhový ovladač posunu ✓' : 'Kruhový ovladač posunu', icon: <Gamepad2 size={18} />, onSelect: () => toggleFlag('showJoystick', 'joystick') },
           {
             key: 'joystickSide',
             label: st.joystickSide === 'right' ? 'Ovladač vlevo (teď vpravo)' : 'Ovladač vpravo (teď vlevo)',
@@ -176,7 +173,7 @@ export function TopBar() {
             onSelect: () => {
               const left = ui().joystickSide === 'right';
               ui().set({ joystickSide: left ? 'left' : 'right' });
-              writeFlag('mapa-joystick-left', left);
+              writeFlag('joystick-left', left);
             },
           },
         ]

@@ -16,6 +16,7 @@ import { BellPanel } from './components/toolbar/Bell';
 import { FilterDialog } from './components/toolbar/Filter';
 import { AboutDialog, HelpDialog, WelcomeDialog } from './components/dialogs/HelpDialogs';
 import { useShortcuts } from './hooks/useShortcuts';
+import { ChangelogDialog, TestBanner, UpdatedNotice } from './components/dialogs/ReleaseDialogs';
 import { useDocStore } from './store/docStore';
 import { useUiStore } from './store/uiStore';
 
@@ -87,9 +88,12 @@ export function App() {
 
   return (
     <>
+      <TestBanner />
       {phase === 'ready' ? <Workspace /> : <Gate />}
       <Dialogs />
       <UpdateBanner />
+      <UpdatedNotice />
+      <ChangelogDialog />
       <Toasts />
       <Busy />
     </>
