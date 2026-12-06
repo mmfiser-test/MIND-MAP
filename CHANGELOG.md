@@ -2,6 +2,21 @@
 
 Verze se číslují `hlavní.vedlejší.oprava`. Tento přehled se uživatelům ukazuje v aplikaci („Co je nového“); části mezi `<!-- interní -->` a `<!-- /interní -->` jsou jen pro správce a v aplikaci se nezobrazí. Verze se značkou `<!-- bez oznámení -->` po aktualizaci nevyvolá oznámení. Každá verze má v gitu tag (`v1.0.0`, `v1.0.1`…), na který se dá vrátit – postup je v README v části „Návrat k předchozí verzi“. Číslo verze, datum sestavení a commit ukazuje aplikace v „⋯“ → O aplikaci.
 
+## v1.2.0 – barevné uzly podle projektu (nevydáno)
+
+**Přidáno**
+- Nová volba v „⋯“ → **Barevné uzly podle projektu**: úkoly, podúkoly a milníky dostanou světlé pozadí v barvě svého projektu, takže je na první pohled vidět, kam patří. Projekty zůstávají beze změny.
+- Volba je ve výchozím stavu **vypnutá** – vzhled mapy se po aktualizaci nemění. Pamatuje si ji jen prohlížeč, do mapy ani souboru se neukládá.
+- Úkol sdílený mezi více projekty a úkol bez projektu zůstávají neutrální. Hotové a zrušené úkoly zůstávají šedé a přeškrtnuté.
+- Vysvětlení je v Nápovědě („?“) v části „Barevné uzly podle projektu“.
+
+<!-- interní -->
+**Pro správce**
+- Barva se počítá čistou funkcí `projectTints` (`src/model/tint.ts`) přes všechny cesty k projektu; uzel ji dostává jako CSS proměnnou `--node-tint`, zapnutí je třída `tint-nodes` na `<html>` (přepnutí nepřekresluje uzly přes React).
+- Průhlednost: světlý režim 15 % (rámeček 40 %), tmavý 24 % (rámeček 45 %), hotové a zrušené 3 % / 2 %. Kontrast textu ≥ 4,5 : 1 pro všech 20 barev hlídá `tests/contrast.test.ts`.
+- Formát dat ani `SCHEMA_VERSION` (4) se nemění.
+<!-- /interní -->
+
 ## v1.1.1 – oznámení o aktualizaci jen u změn pro uživatele (5. 12. 2026)
 <!-- bez oznámení -->
 

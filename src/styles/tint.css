@@ -1,0 +1,44 @@
+/*
+ * v1.2.0 – Barevné uzly podle projektu.
+ * Barvu projektu dostává uzel vždy jako proměnnou --node-tint (třída .has-tint);
+ * zapnutí / vypnutí je jen třída .tint-nodes na <html>, takže přepnutí
+ * nepřekresluje uzly přes React. Hodnoty průhlednosti hlídá tests/contrast.test.ts.
+ */
+:root {
+  --tint-bg: 15%;
+  --tint-border: 40%;
+  --tint-finished: 3%;
+}
+:root[data-theme='dark'] {
+  --tint-bg: 24%;
+  --tint-border: 45%;
+  --tint-finished: 2%;
+}
+
+/* Úkoly a podúkoly */
+.tint-nodes .mm-node.task.has-tint {
+  background: color-mix(in srgb, var(--node-tint) var(--tint-bg), var(--task-bg));
+}
+/* Rámeček jen jemně dobarvit – sdílený (černý / vlastní) a kritická priorita zůstávají. */
+.tint-nodes .mm-node.task.has-tint:not(.shared):not(.prio-critical) {
+  border-color: color-mix(in srgb, var(--node-tint) var(--tint-border), var(--task-border));
+}
+
+/* Hotové a zrušené: potlačené jako dosud (šedé, přeškrtnuté), nejvýš velmi slabý nádech barvy. */
+.tint-nodes .mm-node.task.finished.has-tint {
+  background: color-mix(in srgb, var(--node-tint) var(--tint-finished), var(--surface-2));
+}
+.tint-nodes .mm-node.task.finished.has-tint:not(.shared) {
+  border-color: var(--border);
+}
+
+/* Milníky: vnitřek zubatého tvaru. Bez jednoznačného projektu neutrálně. */
+.tint-nodes .mm-node.milestone .ms-shape::after {
+  background: var(--task-bg);
+}
+.tint-nodes .mm-node.milestone.has-tint .ms-shape::after {
+  background: color-mix(in srgb, var(--node-tint) var(--tint-bg), var(--task-bg));
+}
+.tint-nodes .mm-node.milestone.past.has-tint .ms-shape::after {
+  background: color-mix(in srgb, var(--node-tint) var(--tint-finished), var(--task-bg));
+}

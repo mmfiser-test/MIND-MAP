@@ -152,6 +152,18 @@ export function HelpDialog() {
       </section>
 
       <section>
+        <h3>Barevné uzly podle projektu</h3>
+        <ul className="help-list">
+          <li>
+            Volba v „⋯“ → <strong>Barevné uzly podle projektu</strong> (výchozí vypnuto, pamatuje si ji jen tento prohlížeč). Úkoly, podúkoly a milníky pak dostanou světlé pozadí v barvě
+            svého projektu – stejné jako barva spojnice. Projekty se nemění.
+          </li>
+          <li>Sdílený uzel se zbarví jen tehdy, když všechny jeho cesty vedou do stejného projektu; patří-li do více projektů, zůstane neutrální (bílý / tmavý).</li>
+          <li>Uzel bez projektu zůstává neutrální. Hotové a zrušené úkoly zůstávají šedé a přeškrtnuté.</li>
+        </ul>
+      </section>
+
+      <section>
         <h3>Čáry vazeb</h3>
         <ul className="help-list">
           <li>

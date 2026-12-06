@@ -30,6 +30,7 @@ import {
   UnfoldVertical,
   ZoomIn,
   Scaling,
+  Palette,
   SquareMousePointer,
   Search as SearchIcon,
   Filter as FilterIcon,
@@ -49,6 +50,7 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 import { hasFileSystemAccess } from '../../storage/fileIO';
 import { useDocStore } from '../../store/docStore';
 import { setPref } from '../../lib/prefs';
+import { TINT_NODES_PREF } from '../../store/uiStore';
 import { useUiStore, writeFlag } from '../../store/uiStore';
 import { Menu, type MenuEntry } from '../common/Menu';
 
@@ -138,7 +140,7 @@ export function TopBar() {
     ui().set({ scaleNodes: v });
     writeFlag('scale-nodes', v);
   };
-  const toggleFlag = (key: 'showMinimap' | 'showJoystick', storage: string) => {
+  const toggleFlag = (key: 'showMinimap' | 'showJoystick' | 'tintNodes', storage: string) => {
     const v = !ui()[key];
     ui().set({ [key]: v });
     writeFlag(storage, v);
@@ -162,6 +164,12 @@ export function TopBar() {
     { key: 'collapseAll', label: 'Sbalit vše na projekty', icon: <FoldVertical size={18} />, onSelect: collapseAll },
     { key: 'expandAll', label: 'Rozbalit vše', icon: <UnfoldVertical size={18} />, onSelect: expandEverything },
     { key: 'minimap', label: st.showMinimap ? 'Minimapa ✓' : 'Minimapa', icon: <MapIcon size={18} />, onSelect: () => toggleFlag('showMinimap', 'minimap') },
+    {
+      key: 'tintNodes',
+      label: st.tintNodes ? 'Barevné uzly podle projektu ✓' : 'Barevné uzly podle projektu',
+      icon: <Palette size={18} />,
+      onSelect: () => toggleFlag('tintNodes', TINT_NODES_PREF),
+    },
     ...(touch
       ? [
           { key: 'joystick', label: st.showJoystick ? 'Kruhový ovladač posunu ✓' : 'Kruhový ovladač posunu', icon: <Gamepad2 size={18} />, onSelect: () => toggleFlag('showJoystick', 'joystick') },

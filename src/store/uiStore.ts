@@ -102,6 +102,8 @@ interface UiState {
   globalLock: boolean;
   /** Fáze 5: minimapa (výchozí na notebooku zapnutá), kruhový ovladač (na dotyku zapnutý, vpravo). */
   showMinimap: boolean;
+  /** Barevné uzly podle projektu (jen v prohlížeči, výchozí vypnuto). */
+  tintNodes: boolean;
   showJoystick: boolean;
   joystickSide: 'left' | 'right';
   detailOpen: boolean;
@@ -184,6 +186,9 @@ function initialTheme(): Theme {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+/** Klíč volby „Barevné uzly podle projektu“ (v localStorage s předponou prostředí). */
+export const TINT_NODES_PREF = 'tint-nodes';
+
 export const useUiStore = create<UiState>()((set) => ({
   phase: 'loading',
   theme: initialTheme(),
@@ -196,6 +201,7 @@ export const useUiStore = create<UiState>()((set) => ({
   welcomeOpen: false,
   globalLock: readFlag('global-lock', isCoarse()),
   showMinimap: readFlag('minimap', !isCoarse()),
+  tintNodes: readFlag(TINT_NODES_PREF, false),
   showJoystick: readFlag('joystick', isCoarse()),
   joystickSide: readFlag('joystick-left', false) ? 'left' : 'right',
   detailOpen: false,
