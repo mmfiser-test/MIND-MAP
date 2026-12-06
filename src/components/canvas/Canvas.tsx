@@ -30,6 +30,7 @@ import { formatShort } from '../../model/dates';
 import { deadlineState } from '../../model/deadline';
 import { daysOverdue } from '../../model/messages';
 import { buildHierarchyIndex, owningProject, type HierarchyIndex } from '../../model/graph';
+import { projectTints } from '../../model/tint';
 import { checklistProgress, projectProgress, subtaskProgress } from '../../model/progress';
 import { colorHex, contrastText } from '../../model/labels';
 import type { DocData, MapNode, Position } from '../../model/types';
@@ -80,6 +81,8 @@ interface Derived {
   detail: LodLevel;
   /** projekt → počet aktivních úkolů po termínu (souhrn v přehledu) */
   overdue: Map<string, number>;
+  /** úkol / milník → barva projektu pro „Barevné uzly podle projektu“ (počítá se vždy, zapíná se třídou) */
+  tints: Map<string, string>;
 }
 
 /** Odvozená data uzlu pro zobrazení (procenta, termíny, počty…). */
@@ -113,6 +116,8 @@ function buildData(n: MapNode, d: DocData, index: HierarchyIndex, today: string,
   // Souhrn úkolů po termínu jen při nižší úrovni detailu (při plném jsou vidět přímo).
   if (n.type === 'project' && x.detail !== 'full' && x.overdue.get(n.id)) data.overdue = x.overdue.get(n.id);
   if (blockers?.length) data.blocked = blockedText(blockers);
+  const tint = x.tints.get(n.id);
+  if (tint) data.tint = tint;
   if (n.type === 'milestone') {
     const p = owningProject(d, n.id, index);
     data.accent = p ? colorHex(p.color) : undefined;
@@ -202,6 +207,8 @@ export function Canvas() {
     }
     return m;
   }, [index, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Barvy podbarvení: jen při změně uzlů nebo vazeb; přepínač je třída na kořeni (bez překreslení uzlů).
+  const tints = useMemo(() => (doc && index ? projectTints(doc, index) : new Map<string, string>()), [index]); // eslint-disable-line react-hooks/exhaustive-deps
   const routed = useMemo(() => (doc && vis ? routeEdges(doc, vis) : []), [vis]); // eslint-disable-line react-hooks/exhaustive-deps
   const conflicts = useMemo(() => (doc ? findDateConflicts(doc) : null), [index]); // eslint-disable-line react-hooks/exhaustive-deps
   const blockers = useMemo(() => (doc ? blockersIndex(doc, today) : null), [index, today]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -249,7 +256,7 @@ export function Canvas() {
         else nextWake = Math.max(nextWake, until);
       }
     }
-    const derived: Derived = { vis, conflicts, blockers, detail: autoDetail ? level : 'full', overdue };
+    const derived: Derived = { vis, conflicts, blockers, detail: autoDetail ? level : 'full', overdue, tints };
     const dimmedByFilter = (id: string) => !!fres && !fres.matches.has(id) && !fres.ancestors.has(id);
     setNodes((prevNodes) => {
       const prevById = new Map(prevNodes.map((n) => [n.id, n]));
@@ -288,6 +295,7 @@ export function Canvas() {
           vis.lodLimited.has(n.id),
           marks ? marks.filter.join(',') : '',
           marks ? marks.search.join(',') : '',
+          tints.get(n.id),
         ];
         const reuse = c && c.sig && sameInputs(c.inputs, inputs);
         const data = reuse ? c!.node.data : buildData(n, doc, index, today, derived);
@@ -333,7 +341,7 @@ export function Canvas() {
       const t = setTimeout(() => setAnimTick((x) => x + 1), nextWake - now + 10);
       return () => clearTimeout(t);
     }
-  }, [doc, index, vis, conflicts, blockers, selSet, today, focusSet, animTick, autoDetail, level, overdue, fres, globalLock]);
+  }, [doc, index, vis, conflicts, blockers, selSet, today, focusSet, animTick, autoDetail, level, overdue, fres, globalLock, tints]);
 
   const edges = useMemo<FloatingEdgeType[]>(() => {
     if (!doc || !index || !conflicts) return [];

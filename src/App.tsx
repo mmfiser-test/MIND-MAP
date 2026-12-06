@@ -74,12 +74,18 @@ function Workspace() {
 export function App() {
   const phase = useUiStore((s) => s.phase);
   const theme = useUiStore((s) => s.theme);
+  const tintNodes = useUiStore((s) => s.tintNodes);
   useShortcuts();
   useBeforeUnload();
 
   useEffect(() => {
     void boot();
   }, []);
+
+  // Barevné uzly: jen třída na kořeni – přepnutí nepřekresluje uzly přes React.
+  useEffect(() => {
+    document.documentElement.classList.toggle('tint-nodes', tintNodes);
+  }, [tintNodes]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

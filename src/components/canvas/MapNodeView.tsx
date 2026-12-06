@@ -37,6 +37,8 @@ export interface FlowNodeData extends Record<string, unknown> {
   textColor?: string;
   /** Milník: barva projektu, do kterého patří. */
   accent?: string;
+  /** Úkol / milník: barva projektu pro podbarvení (jen když všechny cesty vedou do jednoho projektu). */
+  tint?: string;
   shared: boolean;
   borderColor?: string;
   hasNotes: boolean;
@@ -353,8 +355,10 @@ function TaskNode({ id, data, selected }: { id: string; data: FlowNodeData; sele
   const taskIcon = projectIcon(data.icon);
   const style: CSSProperties & Record<string, string | undefined> = { '--prio': PRIORITY_META[data.priority].color };
   if (data.borderColor) style['--node-border'] = data.borderColor;
+  if (data.tint) style['--node-tint'] = data.tint;
   const cls = [
     'mm-node task',
+    data.tint ? 'has-tint' : '',
     `prio-${data.priority}`,
     data.shared ? 'shared' : '',
     selected ? 'selected' : '',
@@ -398,7 +402,8 @@ function MilestoneNode({ id, data, selected }: { id: string; data: FlowNodeData;
   const icon = projectIcon(data.icon);
   const style: CSSProperties & Record<string, string | undefined> = {};
   if (data.accent) style['--ms-color'] = data.accent;
-  const cls = ['mm-node milestone', data.shared ? 'shared' : '', selected ? 'selected' : '', data.dueState === 'past' ? 'past' : ''].join(' ');
+  if (data.tint) style['--node-tint'] = data.tint;
+  const cls = ['mm-node milestone', data.tint ? 'has-tint' : '', data.shared ? 'shared' : '', selected ? 'selected' : '', data.dueState === 'past' ? 'past' : ''].join(' ');
   const full = data.detail === 'full';
   const chips = data.due || data.blocked || data.conflicts.length || (full && (data.tags.length || data.hasNotes));
   return (

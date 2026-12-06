@@ -170,6 +170,15 @@ Schéma dokumentu je ve verzi **4**. Soubory a lokální data ze starších verz
 - Základní rozměry uzlů (×1), rozestupy bez překryvů. Zamčený uzel zůstane a jeho podvětev se uspořádá kolem něj. Sdílený uzel se umístí jen tehdy, když jsou všichni jeho rodiče ve větvi. Sbalená podvětev je jeden uzel.
 - Překrývala-li by se větev s okolím, posune se celá uspořádaná část (okolí se nehýbe) a aplikace to oznámí. Přesun je animovaný, jeden krok Zpět a jedno uložení.
 
+### Barevné uzly podle projektu (v1.2.0)
+Volba v „⋯“ → **Barevné uzly podle projektu**. Výchozí stav je vypnuto (na notebooku i telefonu); volba se pamatuje jen v prohlížeči (`localStorage`, klíč `mapa-tint-nodes`, v testovací verzi `mapa-test-tint-nodes`) a neukládá se do dokumentu ani souboru.
+
+- Úkoly, podúkoly a milníky dostanou pozadí v barvě svého projektu: světlý režim 15 %, tmavý 24 % (rámeček 40 % / 45 %). Projekty se nemění.
+- Projekt uzlu = nejbližší předek typu projekt (stejně jako barva hierarchické spojnice). Sdílený uzel se zbarví jen tehdy, když všechny jeho cesty vedou do stejného projektu, jinak zůstane neutrální; jeho rámeček (černý / vlastní) se nemění. Uzel bez projektu je neutrální.
+- Hotové a zrušené zůstávají potlačené (šedé, přeškrtnuté) s nádechem barvy 3 % / 2 %.
+- Implementace: `projectTints()` v `src/model/tint.ts` (O(uzly + vazby), jednou na změnu dokumentu) → CSS proměnná `--node-tint` a třída `has-tint` na uzlu; zapnutí je třída `tint-nodes` na `<html>` (`src/styles/tint.css`), takže přepnutí nepřekresluje uzly přes React.
+- Kontrast textu na podbarveném uzlu (WCAG AA 4,5 : 1 pro všech 20 barev ve světlém i tmavém režimu) hlídá `tests/contrast.test.ts`, hodnoty čte přímo z CSS.
+
 ### Minimapa a kruhový ovladač
 - **Minimapa** (vpravo dole, přepínač v „⋯“): kreslí se přes `<canvas>`, uzly v barvách projektů, projekty výrazněji, ztlumení filtrem, obdélník výřezu; klik / tažení posune plochu. Vždy ukazuje všechny projekty. Výchozí: notebook zapnuto, telefon vypnuto.
 - **Kruhový ovladač** (jen dotyková zařízení, výchozí vpravo dole, strana a zapnutí v „⋯“): klepnutí na šipku = posun o třetinu obrazovky, tažení palcem = plynulý posun všemi směry, střed = vystředit vybraný uzel (jinak střed projektů). Na telefonu jsou ovladač a minimapa na opačných stranách nad lištou zoomu; při otevřeném spodním panelu se schovají.
