@@ -1,3 +1,4 @@
+import { doneButBlockedText } from '../../model/blocking';
 import {
   Background,
   BackgroundVariant,
@@ -115,7 +116,11 @@ function buildData(n: MapNode, d: DocData, index: HierarchyIndex, today: string,
   };
   // Souhrn úkolů po termínu jen při nižší úrovni detailu (při plném jsou vidět přímo).
   if (n.type === 'project' && x.detail !== 'full' && x.overdue.get(n.id)) data.overdue = x.overdue.get(n.id);
-  if (blockers?.length) data.blocked = blockedText(blockers);
+  if (blockers?.length) {
+    // Už hotový uzel se nemění – jen ⚠ s vysvětlením (do zvonečku se nepřidává).
+    if (n.status === 'done') data.conflicts = [...data.conflicts, doneButBlockedText(blockers)];
+    else data.blocked = blockedText(blockers);
+  }
   const tint = x.tints.get(n.id);
   if (tint) data.tint = tint;
   if (n.type === 'milestone') {

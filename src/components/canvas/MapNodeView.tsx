@@ -353,6 +353,8 @@ function TaskNode({ id, data, selected }: { id: string; data: FlowNodeData; sele
   const done = data.status === 'done';
   const cancelled = data.status === 'cancelled';
   const taskIcon = projectIcon(data.icon);
+  // Blokovaný úkol nejde dokončit (v1.3.0): políčko je neaktivní se zámkem, klik ukáže proč.
+  const locked = !done && !cancelled && !!data.blocked;
   const style: CSSProperties & Record<string, string | undefined> = { '--prio': PRIORITY_META[data.priority].color };
   if (data.borderColor) style['--node-border'] = data.borderColor;
   if (data.tint) style['--node-tint'] = data.tint;
@@ -370,11 +372,12 @@ function TaskNode({ id, data, selected }: { id: string; data: FlowNodeData; sele
       <span className="prio-stripe" title={`Priorita: ${PRIORITY_META[data.priority].label}`} />
       <div className="task-main">
         <button
-          className={`node-check nodrag nopan${done ? ' checked' : ''}${cancelled ? ' cancelled' : ''}`}
+          className={`node-check nodrag nopan${done ? ' checked' : ''}${cancelled ? ' cancelled' : ''}${locked ? ' locked' : ''}`}
           role="checkbox"
           aria-checked={done}
-          aria-label={done ? 'Znovu otevřít' : 'Označit jako hotové'}
-          title={cancelled ? 'Zrušeno – klepnutím označíte jako hotové' : done ? 'Znovu otevřít' : 'Hotovo'}
+          aria-disabled={locked || undefined}
+          aria-label={locked ? `Nelze dokončit – ${data.blocked}` : done ? 'Znovu otevřít' : 'Označit jako hotové'}
+          title={locked ? `Nelze dokončit – ${data.blocked}` : cancelled ? 'Zrušeno – klepnutím označíte jako hotové' : done ? 'Znovu otevřít' : 'Hotovo'}
           onPointerDown={stop}
           onDoubleClick={stop}
           onClick={(e) => {
@@ -384,6 +387,7 @@ function TaskNode({ id, data, selected }: { id: string; data: FlowNodeData; sele
         >
           {done && <Check size={14} strokeWidth={3} />}
           {cancelled && <Ban size={14} strokeWidth={2.5} />}
+          {locked && <Lock size={12} strokeWidth={2.5} />}
         </button>
         {taskIcon && <taskIcon.Icon size={15} className="task-icon" aria-label={taskIcon.label} />}
         <span className={`title${data.title.trim() ? '' : ' empty'}`}>{data.title.trim() || 'Bez názvu'}</span>

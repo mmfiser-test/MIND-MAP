@@ -152,6 +152,24 @@ export function HelpDialog() {
       </section>
 
       <section>
+        <h3>Dokončení blokovaného úkolu</h3>
+        <ul className="help-list">
+          <li>
+            Úkol, který čeká na nedokončený úkol (závislost „A blokuje B“) nebo na milník, jehož datum ještě nenastalo, <strong>nelze označit jako hotový</strong>. Jeho
+            zaškrtávací políčko má zámek a klepnutím zobrazíte, na co čeká (názvy jdou klepnutím vystředit). Zrušit ho lze.
+          </li>
+          <li>Jakmile blokující úkol dokončíte nebo zrušíte, nastane datum milníku nebo závislost odstraníte, úkol jde hned dokončit.</li>
+          <li>
+            <span className="chip conflict">
+              <TriangleAlert size={12} />
+            </span>{' '}
+            u hotového úkolu: byl dokončen dřív, než se dokončil úkol, na kterém závisí (např. ten byl znovu otevřen). Stav zůstává Hotovo.
+          </li>
+          <li>Hromadné „Označit jako hotové“ blokované úkoly přeskočí a řekne, kolik jich bylo.</li>
+        </ul>
+      </section>
+
+      <section>
         <h3>Barevné uzly podle projektu</h3>
         <ul className="help-list">
           <li>

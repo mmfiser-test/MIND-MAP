@@ -4,6 +4,7 @@ import './styles/phase3.css';
 import './styles/phase4.css';
 import './styles/release.css';
 import './styles/tint.css';
+import './styles/blocking.css';
 import { APP_ENV, IS_TEST, NAMES } from './env';
 import { checkEnvironment } from './envGuard';
 

@@ -2,6 +2,24 @@
 
 Verze se číslují `hlavní.vedlejší.oprava`. Tento přehled se uživatelům ukazuje v aplikaci („Co je nového“); části mezi `<!-- interní -->` a `<!-- /interní -->` jsou jen pro správce a v aplikaci se nezobrazí. Verze se značkou `<!-- bez oznámení -->` po aktualizaci nevyvolá oznámení. Každá verze má v gitu tag (`v1.0.0`, `v1.0.1`…), na který se dá vrátit – postup je v README v části „Návrat k předchozí verzi“. Číslo verze, datum sestavení a commit ukazuje aplikace v „⋯“ → O aplikaci.
 
+## v1.3.0 – blokovaný úkol nelze dokončit (nevydáno)
+
+**Změněno**
+- Úkol, který čeká na nedokončený úkol nebo na milník, jehož datum ještě nenastalo, **už nejde označit jako hotový**. Zaškrtávací políčko má zámek; klepnutím se zobrazí „Nelze dokončit – čeká na: …“ a názvy blokujících úkolů jdou klepnutím vystředit. Zrušit takový úkol lze.
+- V detailu je tlačítko Hotovo (i Hotovo ve výběru stavu) neaktivní a pod ním je vysvětlení se seznamem blokujících úkolů.
+- Hromadné „Označit jako hotové“ blokované úkoly přeskočí, ostatní dokončí a oznámí např. „2 úkoly nebyly označeny jako hotové – čekají na blokující úkoly“.
+- Jakmile se blokující úkol dokončí nebo zruší, nastane datum milníku nebo se závislost odstraní, úkol jde hned dokončit.
+
+**Vaše data se nemění**
+- Úkoly, které už jsou Hotovo a čekají na nedokončený úkol, zůstávají Hotovo. Jsou jen označené ⚠ „Hotovo, ale blokující úkol „…“ není dokončen“ (do zvonečku se nepřidávají).
+- Znovu otevřít úkol, na kterém závisí už dokončené úkoly, lze – aplikace na ně jen upozorní. Stejně tak lze vytvořit závislost na už hotový úkol.
+
+<!-- interní -->
+**Pro správce**
+- Pravidlo je na jednom místě: `canComplete()` v `src/model/blocking.ts`; vynucuje ho `setStatus()` (`src/model/hierarchy.ts`) a `setStatusMany()` (`src/model/bulk.ts`), které používají všechny cesty v aplikaci.
+- Formát dat, `SCHEMA_VERSION` (4) ani formát souborů se nemění, žádná migrace.
+<!-- /interní -->
+
 ## v1.2.0 – barevné uzly podle projektu (6. 12. 2026)
 
 **Přidáno**

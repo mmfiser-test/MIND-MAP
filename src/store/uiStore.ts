@@ -16,6 +16,8 @@ export interface Toast {
   kind: 'info' | 'error' | 'success';
   /** Volitelné tlačítko v oznámení (např. „Odemknout“). */
   action?: { label: string; run: () => void };
+  /** Klikací položky (např. blokující úkoly – klepnutím vystředí). */
+  links?: { label: string; run: () => void }[];
 }
 
 export interface ContextMenuState {
@@ -165,7 +167,7 @@ interface UiState {
   toggleSelect(id: string): void;
   /** Nastaví výběr více uzlů najednou. */
   selectMany(ids: string[], openDetail?: boolean): void;
-  toast(text: string, kind?: Toast['kind'], action?: Toast['action']): void;
+  toast(text: string, kind?: Toast['kind'], action?: Toast['action'], links?: Toast['links']): void;
   dismissToast(id: number): void;
   /** Vystředí uzel; `zoom` = přiblížit aspoň na tuto hodnotu (jinak výchozí). */
   focusNode(id: string, zoom?: number): void;
@@ -268,10 +270,10 @@ export const useUiStore = create<UiState>()((set) => ({
       detailOpen: selection.length ? openDetail || s.detailOpen : false,
     }));
   },
-  toast(text, kind = 'info', action) {
+  toast(text, kind = 'info', action, links) {
     const id = toastSeq++;
-    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind, action }] }));
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), kind === 'error' || action ? 6000 : 3500);
+    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind, action, ...(links?.length ? { links } : {}) }] }));
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), links?.length ? 8000 : kind === 'error' || action ? 6000 : 3500);
   },
   dismissToast(id) {
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
@@ -323,4 +325,5 @@ export function askPassword(d: Omit<PasswordDialog, 'resolve'>): Promise<string 
   });
 }
 
-export const toast = (text: string, kind?: Toast['kind'], action?: Toast['action']) => useUiStore.getState().toast(text, kind, action);
+export const toast = (text: string, kind?: Toast['kind'], action?: Toast['action'], links?: Toast['links']) =>
+  useUiStore.getState().toast(text, kind, action, links);

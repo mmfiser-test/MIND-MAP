@@ -2,6 +2,8 @@
  * Čisté funkce nad hierarchií (a obecně nad vazbami).
  * Nic nemutují – vždy vrací nová data, nebo { ok: false, reason } s českým vysvětlením.
  */
+import { canComplete } from './blocking';
+import type { Ymd } from './dates';
 import { createEdge, nowIso } from './factory';
 import { buildHierarchyIndex, childEdges, findEdge, parentEdges } from './graph';
 import type { DocData, EdgeKind, MapEdge, MapNode, OpResult, Position } from './types';
@@ -262,11 +264,18 @@ export function deleteBranch(data: DocData, rootId: string): OpResult {
   return ok({ nodes, edges });
 }
 
-/** Nastaví stav uzlu (Hotovo, Znovu otevřít = Probíhá…). */
-export function setStatus(data: DocData, id: string, status: MapNode['status']): OpResult {
+/**
+ * Nastaví stav uzlu (Hotovo, Znovu otevřít = Probíhá…).
+ * Hotovo jen když to dovolí canComplete (blokovaný uzel nelze dokončit, v1.3.0).
+ */
+export function setStatus(data: DocData, id: string, status: MapNode['status'], today: Ymd): OpResult {
   const n = data.nodes[id];
   if (!n) return fail('Uzel neexistuje.');
   if (n.status === status) return ok(data);
+  if (status === 'done') {
+    const c = canComplete(data, id, today);
+    if (!c.ok) return fail(c.reason);
+  }
   return updateNode(data, id, { status });
 }
 

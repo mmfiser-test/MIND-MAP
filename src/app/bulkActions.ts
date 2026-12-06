@@ -2,6 +2,8 @@
  * Akce nad výběrem více uzlů (Ctrl+klik, Shift+tažení, Ctrl+A, „Vybrat více“ na telefonu).
  * Logiku dělají čisté funkce v model/bulk.ts; každá akce je jeden krok Zpět/Znovu.
  */
+import { notCompletedText } from '../model/blocking';
+import { blockerLinks, warnNewlyDoneBlocked } from './linkActions';
 import * as B from '../model/bulk';
 import { branchNodesToDelete } from '../model/hierarchy';
 import { STATUS_LABELS, PRIORITY_LABELS } from '../model/labels';
@@ -84,14 +86,26 @@ function report(r: B.BulkResult | null, what: string): void {
   toast(parts.join(' '), r.changed ? 'success' : 'info');
 }
 
+/**
+ * Hromadná změna stavu. Hotovo: blokované úkoly se přeskočí (canComplete v model/bulk.ts),
+ * ostatní se dokončí a uživatel dostane počet přeskočených se seznamem.
+ */
 export function setStatusOfSelection(status: Status): void {
   const ids = selectedIds();
+  const before = data();
   let res: B.BulkResult | null = null;
   run((x) => {
-    res = B.setStatusMany(x, ids, status);
+    res = B.setStatusMany(x, ids, status, useUiStore.getState().today);
     return res.data;
   });
   report(res, `Stav „${STATUS_LABELS[status]}“`);
+  const r = res as B.BulkResult | null;
+  const after = data();
+  if (r?.blocked?.length && before) {
+    const nodes = r.blocked.map((id) => before.nodes[id]!).filter(Boolean);
+    toast(notCompletedText(nodes.length), 'info', undefined, blockerLinks(nodes));
+  }
+  if (before && after && status !== 'done') warnNewlyDoneBlocked(before, after);
 }
 
 export function setPriorityOfSelection(priority: Priority): void {

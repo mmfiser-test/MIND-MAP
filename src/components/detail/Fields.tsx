@@ -1,4 +1,5 @@
-import { GripVertical, Plus, Search, Trash2, X } from 'lucide-react';
+import { GripVertical, Lock, Plus, Search, Trash2, X } from 'lucide-react';
+import { CannotCompleteNote, useBlockers } from './LinksSection';
 import { useUiStore } from '../../store/uiStore';
 import { deadlineState } from '../../model/deadline';
 import { dueSuffix } from '../../model/messages';
@@ -25,19 +26,34 @@ import { filterIconGroups, projectIcon } from '../common/projectIcons';
 import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from '../common/statusMeta';
 
 export function StatusSelect({ node }: { node: MapNode }) {
+  const blockers = useBlockers(node);
+  // Hotovo je u blokovaného uzlu neaktivní (klik ukáže oznámení, ne tichý).
+  const lockedDone = node.status !== 'done' && blockers.length > 0;
   return (
-    <div className="option-grid status-grid" role="radiogroup" aria-label="Stav">
-      {STATUS_ORDER.map((s) => {
-        const m = STATUS_META[s];
-        const on = node.status === s;
-        return (
-          <button key={s} role="radio" aria-checked={on} className={`opt ${m.tone}${on ? ' on' : ''}`} onClick={() => setStatusOf(node.id, s)}>
-            <m.Icon size={16} />
-            {m.label}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div className="option-grid status-grid" role="radiogroup" aria-label="Stav">
+        {STATUS_ORDER.map((s) => {
+          const m = STATUS_META[s];
+          const on = node.status === s;
+          const locked = s === 'done' && lockedDone;
+          return (
+            <button
+              key={s}
+              role="radio"
+              aria-checked={on}
+              aria-disabled={locked || undefined}
+              title={locked ? 'Nelze dokončit – čeká na blokující úkoly' : undefined}
+              className={`opt ${m.tone}${on ? ' on' : ''}${locked ? ' is-disabled' : ''}`}
+              onClick={() => setStatusOf(node.id, s)}
+            >
+              {locked ? <Lock size={16} /> : <m.Icon size={16} />}
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
+      {lockedDone && <CannotCompleteNote blockers={blockers} />}
+    </>
   );
 }
 

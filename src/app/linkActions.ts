@@ -1,7 +1,7 @@
 /**
  * Fáze 3: akce nad vazbami, milníky a sbalováním. Logiku dělají čisté funkce v model/.
  */
-import { listNames } from '../model/blocking';
+import { doneButBlocked, listNames, newlyDoneButBlocked } from '../model/blocking';
 import { conflictKey, findDateConflicts } from '../model/conflicts';
 import { conflictToast } from '../model/messages';
 import { createNode } from '../model/factory';
@@ -35,7 +35,7 @@ export function newConflictMessage(before: DocData, after: DocData, ids: string[
   return [...byNode].map(([id, list]) => conflictToast(after, list, id, today, true)).join(' ');
 }
 
-/** Provede operaci a ohlásí nově vzniklé kolize termínů. */
+/** Provede operaci a ohlásí nově vzniklé kolize termínů a hotové úkoly, které nově čekají. */
 function runChecked(op: Parameters<typeof run>[0], ids: string[]): boolean {
   const before = data();
   const ok = run(op);
@@ -43,8 +43,50 @@ function runChecked(op: Parameters<typeof run>[0], ids: string[]): boolean {
   if (ok && before && after) {
     const msg = newConflictMessage(before, after, ids);
     if (msg) toast(msg, 'info');
+    warnNewlyDoneBlocked(before, after);
   }
   return ok;
+}
+
+// ---------- v1.3.0: blokovaný uzel nelze dokončit ----------
+
+/** Klikací položky do oznámení: klepnutím se uzel vystředí. */
+export function blockerLinks(nodes: { id: string; title: string }[], max = 5): { label: string; run: () => void }[] {
+  return nodes.slice(0, max).map((n) => ({ label: `„${n.title.trim() || 'bez názvu'}“`, run: () => goToNode(n.id, false) }));
+}
+
+/** Klik na Hotovo u blokovaného uzlu nesmí být tichý: oznámení se seznamem blokujících uzlů. */
+export function notifyCannotComplete(blockers: MapNode[]): void {
+  const more = blockers.length > 5 ? ` a ${blockers.length - 5} ${blockers.length - 5 === 1 ? 'další' : 'dalších'}` : '';
+  toast(`Nelze dokončit – čeká na:`, 'info', undefined, blockerLinks(blockers));
+  if (more) toast(`Blokujících uzlů je víc:${more}.`, 'info');
+}
+
+/**
+ * Po změně (znovu otevření úkolu, nová závislost, posun milníku…) ohlásí úkoly, které
+ * už jsou Hotovo, ale nově čekají na nedokončený úkol. Jejich stav se nemění (⚠ na uzlu).
+ */
+export function warnNewlyDoneBlocked(before: DocData, after: DocData, reopened?: MapNode): void {
+  const today = useUiStore.getState().today;
+  const fresh = newlyDoneButBlocked(before, after, today);
+  if (!fresh.length) return;
+  if (reopened) {
+    toast(
+      `Na ${nodeName(after, reopened.id)} závisí už dokončené úkoly – zůstávají Hotovo a jsou označené ⚠:`,
+      'info',
+      undefined,
+      blockerLinks(fresh),
+    );
+    return;
+  }
+  const map = doneButBlocked(after, today);
+  const first = fresh[0]!;
+  const blockers = map.get(first.id) ?? [];
+  const lead =
+    fresh.length === 1
+      ? `${nodeName(after, first.id)} je už Hotovo, ale čeká na ${listNames(blockers)}. Stav se nemění, úkol je označený ⚠.`
+      : `Už dokončené úkoly nově čekají na nedokončené úkoly (stav se nemění, jsou označené ⚠):`;
+  toast(lead, 'info', undefined, fresh.length === 1 ? undefined : blockerLinks(fresh));
 }
 
 // ---------- vytváření a úprava vazeb ----------

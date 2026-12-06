@@ -1,6 +1,8 @@
 /**
  * Hromadné operace nad výběrem více uzlů. Čisté funkce, vrací nová data.
  */
+import { canComplete } from './blocking';
+import type { Ymd } from './dates';
 import { newId, nowIso } from './factory';
 import { descendants } from './graph';
 import { setPositions } from './hierarchy';
@@ -56,6 +58,8 @@ export interface BulkResult {
   changed: number;
   /** kolik vybraných uzlů se akce netýká (projekty a milníky) */
   skipped: number;
+  /** úkoly, které nešlo dokončit kvůli blokující závislosti (jen u stavu Hotovo) */
+  blocked?: string[];
 }
 
 /** Hromadná změna pole úkolů (projekty a milníky se přeskočí a spočítají). */
@@ -79,8 +83,18 @@ function updateTasks<K extends 'status' | 'priority'>(data: DocData, ids: string
   return { data: nodes ? { nodes, edges: data.edges } : data, changed, skipped };
 }
 
-export function setStatusMany(data: DocData, ids: string[], status: Status): BulkResult {
-  return updateTasks(data, ids, 'status', status);
+/** Hromadná změna stavu. Hotovo: blokované úkoly se přeskočí (canComplete), ostatní se dokončí. */
+export function setStatusMany(data: DocData, ids: string[], status: Status, today: Ymd): BulkResult {
+  if (status !== 'done') return updateTasks(data, ids, 'status', status);
+  const blocked: string[] = [];
+  const allowed = [...new Set(ids)].filter((id) => {
+    const n = data.nodes[id];
+    if (!n || n.deletedAt || n.type !== 'task' || n.status === 'done') return true;
+    if (canComplete(data, id, today).ok) return true;
+    blocked.push(id);
+    return false;
+  });
+  return { ...updateTasks(data, allowed, 'status', status), blocked };
 }
 
 export function setPriorityMany(data: DocData, ids: string[], priority: Priority): BulkResult {

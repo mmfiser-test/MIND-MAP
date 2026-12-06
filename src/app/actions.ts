@@ -8,8 +8,8 @@ import { createNode } from '../model/factory';
 import { buildHierarchyIndex, childEdges, parentEdges } from '../model/graph';
 import { formatShort, formatWithWeekday, isValidYmd } from '../model/dates';
 import { dueBeforeStart } from '../model/deadline';
-import { activeBlockers, listNames } from '../model/blocking';
-import { newConflictMessage } from './linkActions';
+import { canComplete } from '../model/blocking';
+import { newConflictMessage, notifyCannotComplete, warnNewlyDoneBlocked } from './linkActions';
 import { dueBeforeStartText } from '../model/messages';
 import * as H from '../model/hierarchy';
 import { nonWorkingReason, toLastWorkingDayOnOrBefore } from '../model/holidays';
@@ -290,21 +290,32 @@ export function parentCandidates(
 
 // ---------- Fáze 2: stav, priorita, data, ikona, štítky, checklist, koš ----------
 
+/**
+ * Změna stavu uzlu – jediná cesta pro plochu, detail i kontextovou nabídku.
+ * Hotovo u blokovaného uzlu se odmítne s oznámením (pravidlo canComplete, v1.3.0).
+ */
 export function setStatusOf(id: string, status: Status): void {
   const d = data();
   const n = d?.nodes[id];
   if (!d || !n) return;
+  const today = useUiStore.getState().today;
   if (status === 'done' && n.status !== 'done') {
-    const blockers = activeBlockers(d, id, useUiStore.getState().today);
-    if (blockers.length) toast(`Úkol má nedokončené blokující úkoly: ${listNames(blockers, 4)}.`, 'info');
+    const c = canComplete(d, id, today);
+    if (!c.ok) {
+      notifyCannotComplete(c.blockers);
+      return;
+    }
   }
-  const ok = run((x) => H.setStatus(x, id, status));
-  // Znovu otevřený uzel se znovu počítá do kolizí.
+  const ok = run((x) => H.setStatus(x, id, status, today));
   const after = data();
-  if (ok && after && (n.status === 'done' || n.status === 'cancelled') && status !== 'done' && status !== 'cancelled') {
+  if (!ok || !after) return;
+  // Znovu otevřený uzel se znovu počítá do kolizí.
+  if ((n.status === 'done' || n.status === 'cancelled') && status !== 'done' && status !== 'cancelled') {
     const msg = newConflictMessage(d, after, [id]);
     if (msg) toast(msg, 'info');
   }
+  // Znovu otevřený blokující úkol: upozornit na už dokončené úkoly, které na něm závisí.
+  warnNewlyDoneBlocked(d, after, n);
 }
 
 /** Zaškrtnutí na mapě / tlačítka Hotovo – Znovu otevřít (vrací stav Probíhá). */
@@ -361,6 +372,8 @@ export function setDateOf(id: string, field: 'startDate' | 'dueDate', value: str
     if (msg) messages.push(msg);
   }
   if (messages.length) toast(messages.join(' '), 'info');
+  // Posunutý milník může znovu blokovat už dokončené úkoly (stav se nemění, jen upozornění).
+  if (ok && after && n.type === 'milestone' && field === 'dueDate') warnNewlyDoneBlocked(before, after);
 }
 
 export function setIconOf(id: string, icon: string | null): void {

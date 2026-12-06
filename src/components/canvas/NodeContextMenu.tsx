@@ -1,4 +1,5 @@
 import {
+  Lock,
   CircleCheck,
   CircleDot,
   Crosshair,
@@ -34,6 +35,7 @@ import {
 import { addMilestone, startLinkPick, toggleCollapse } from '../../app/linkActions';
 import { PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER } from '../common/statusMeta';
 import { parentEdges } from '../../model/graph';
+import { activeBlockers } from '../../model/blocking';
 import { useDocStore } from '../../store/docStore';
 import { useUiStore } from '../../store/uiStore';
 import { Menu, type MenuEntry } from '../common/Menu';
@@ -59,7 +61,9 @@ export function nodeMenuEntries(nodeId: string, at?: { x: number; y: number }): 
   const entries: MenuEntry[] = milestone ? [] : [
     node.status === 'done'
       ? { key: 'reopen', label: 'Znovu otevřít', icon: <RotateCcw size={I} />, onSelect: () => toggleDone(nodeId) }
-      : { key: 'done', label: 'Hotovo', icon: <CircleCheck size={I} />, onSelect: () => toggleDone(nodeId) },
+      : activeBlockers(doc, nodeId, ui.today).length
+        ? { key: 'done', label: 'Hotovo – čeká na blokující', icon: <Lock size={I} />, onSelect: () => toggleDone(nodeId) }
+        : { key: 'done', label: 'Hotovo', icon: <CircleCheck size={I} />, onSelect: () => toggleDone(nodeId) },
     {
       key: 'status',
       label: `Stav: ${STATUS_META[node.status].label}…`,
@@ -141,6 +145,8 @@ export function nodeMenuEntries(nodeId: string, at?: { x: number; y: number }): 
 function SubMenu() {
   const sub = useUiStore((s) => s.subMenu);
   const node = useDocStore((s) => (sub ? s.doc?.nodes[sub.nodeId] : undefined));
+  const doc = useDocStore((s) => s.doc);
+  const today = useUiStore((s) => s.today);
   const close = useCallback(() => useUiStore.getState().set({ subMenu: null }), []);
   if (!sub || !node) return null;
   const entries: MenuEntry[] =
@@ -149,10 +155,12 @@ function SubMenu() {
           { title: 'Stav' },
           ...STATUS_ORDER.map((st) => {
             const m = STATUS_META[st];
+            // Jeden uzel: Hotovo u blokovaného se zámkem (výběr se ověří hromadně a ohlásí počet).
+            const locked = !sub.nodeIds && st === 'done' && node.status !== 'done' && !!doc && activeBlockers(doc, node.id, today).length > 0;
             return {
               key: st,
-              label: !sub.nodeIds && node.status === st ? `${m.label} ✓` : m.label,
-              icon: <m.Icon size={I} />,
+              label: !sub.nodeIds && node.status === st ? `${m.label} ✓` : locked ? `${m.label} – čeká na blokující` : m.label,
+              icon: locked ? <Lock size={I} /> : <m.Icon size={I} />,
               onSelect: () => (sub.nodeIds ? setStatusOfSelection(st) : setStatusOf(sub.nodeId, st)),
             };
           }),

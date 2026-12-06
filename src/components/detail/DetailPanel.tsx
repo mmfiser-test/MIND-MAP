@@ -1,4 +1,4 @@
-import { CircleCheck, CornerDownRight, GitFork, ListPlus, MoveRight, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
+import { CircleCheck, CornerDownRight, GitFork, ListPlus, Lock, MoveRight, RotateCcw, StickyNote, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   addChildTo,
@@ -9,7 +9,7 @@ import {
   updateNodeFields,
 } from '../../app/actions';
 import { ChecklistEditor, DateField, DueStatus, IconPicker, PrioritySelect, StatusSelect, TagInput } from './Fields';
-import { BlockedHint, ConflictHints, LinksSection } from './LinksSection';
+import { BlockedHint, CannotCompleteNote, ConflictHints, LinksSection, useBlockers } from './LinksSection';
 import { MultiSelectPanel } from '../canvas/MultiSelect';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { parentEdges } from '../../model/graph';
@@ -201,17 +201,34 @@ function DetailContent({ node }: { node: MapNode }) {
         </label>
       )}
 
-      {!milestone && <div className="done-row">
-        {node.status === 'done' ? (
-          <button className="btn" onClick={() => toggleDone(node.id)}>
-            <RotateCcw size={17} /> Znovu otevřít
-          </button>
-        ) : (
-          <button className="btn primary" onClick={() => toggleDone(node.id)}>
-            <CircleCheck size={17} /> Hotovo
-          </button>
-        )}
-      </div>}
+      {!milestone && <DoneRow node={node} />}
+    </div>
+  );
+}
+
+/** Hotovo / Znovu otevřít. Blokovaný uzel: tlačítko neaktivní, pod ním proč (klik ukáže oznámení). */
+function DoneRow({ node }: { node: MapNode }) {
+  const blockers = useBlockers(node);
+  if (node.status === 'done') {
+    return (
+      <div className="done-row">
+        <button className="btn" onClick={() => toggleDone(node.id)}>
+          <RotateCcw size={17} /> Znovu otevřít
+        </button>
+      </div>
+    );
+  }
+  const locked = blockers.length > 0;
+  return (
+    <div className="done-row">
+      <button
+        className={`btn primary${locked ? ' is-disabled' : ''}`}
+        aria-disabled={locked || undefined}
+        onClick={() => toggleDone(node.id)}
+      >
+        {locked ? <Lock size={17} /> : <CircleCheck size={17} />} Hotovo
+      </button>
+      {locked && <CannotCompleteNote blockers={blockers} />}
     </div>
   );
 }

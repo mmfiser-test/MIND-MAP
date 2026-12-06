@@ -80,7 +80,14 @@ Aktuální stav: **dokončeno (fáze 1–5)**. Návod pro uživatele je v [NAVOD
 
 ### Blokující závislosti
 - Úkol nebo milník, který čeká na nedokončený uzel, má na mapě **zámek**; tooltip / klepnutí vypíše, na čem čeká. Stav se automaticky nemění.
-- Označení blokovaného úkolu jako Hotovo projde, jen s upozorněním.
+- **Od v1.3.0 blokovaný uzel nelze nastavit na Hotovo** (ostatní stavy včetně Zrušeno ano). Pravidlo je jediná čistá funkce `canComplete()` v `src/model/blocking.ts`; vynucuje ho `setStatus()` (`src/model/hierarchy.ts`) i hromadné `setStatusMany()` (`src/model/bulk.ts`), takže platí pro všechny cesty:
+  - zaškrtávací políčko na ploše a tlačítko Hotovo / výběr stavu v detailu → `toggleDone` / `setStatusOf` (`src/app/actions.ts`),
+  - kontextová nabídka (Hotovo, Stav…) → `setStatusOf`, u výběru `setStatusOfSelection`,
+  - hromadné akce výběru (Označit jako hotové, Stav) → `setStatusOfSelection` (`src/app/bulkActions.ts`): blokované přeskočí a oznámí jejich počet.
+  - Klávesové zkratky ani rejstřík stav nemění.
+- Klik na Hotovo u blokovaného úkolu není tichý: oznámení „Nelze dokončit – čeká na: …“ s klikacími názvy (vystředí uzel). Políčko na ploše má zámek, v detailu je Hotovo neaktivní s vysvětlením.
+- **Existující data se nemění:** úkol, který už je Hotovo a má aktivní blokující závislost, zůstane Hotovo a dostane ⚠ „Hotovo, ale blokující úkol „…“ není dokončen“ (`doneButBlocked()`; do zvonečku se nepřidává). Znovu otevření blokujícího úkolu, nová závislost na hotový úkol nebo posun milníku jsou povolené, jen ohlásí dotčené úkoly (`warnNewlyDoneBlocked()` v `src/app/linkActions.ts`). Zpět / Znovu vrací libovolný dřívější stav.
+- Blokující uzel v koši se nepočítá. Milníky nemají stav – pravidlo se jich jako blokovaných netýká.
 - Milník blokuje, dokud jeho datum nenastalo (v den milníku už ne, bez data neblokuje).
 
 ### Milníky

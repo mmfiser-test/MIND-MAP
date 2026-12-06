@@ -1,0 +1,82 @@
+/* v1.3.0 – blokovaný úkol nelze dokončit */
+
+/* Zaškrtávací políčko blokovaného úkolu: neaktivní se zámkem (klik ukáže proč). */
+.node-check.locked {
+  background: var(--locked-bg);
+  border-color: color-mix(in srgb, var(--locked-fg) 35%, transparent);
+  border-style: dashed;
+  color: var(--locked-fg);
+  cursor: not-allowed;
+}
+.node-check.locked:hover {
+  border-color: color-mix(in srgb, var(--locked-fg) 60%, transparent);
+}
+
+/* Neaktivní tlačítko, které po kliknutí vysvětlí proč (disabled by bylo tiché). */
+.btn.is-disabled,
+.opt.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn.primary.is-disabled {
+  filter: grayscale(0.6);
+}
+
+/* Vysvětlení pod tlačítkem Hotovo / výběrem stavu */
+.cannot-complete {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--locked-fg);
+}
+.cannot-complete svg {
+  vertical-align: -2px;
+}
+.done-row {
+  flex-direction: column;
+  align-items: flex-end;
+}
+.done-row .cannot-complete {
+  text-align: right;
+}
+
+/* Hotovo, ale blokující úkol není dokončen (stav se nemění) */
+.blocked-hint.done-blocked {
+  background: var(--due-soon-bg);
+  color: var(--due-soon-fg);
+}
+
+/* Název uzlu jako odkaz (klepnutím se vystředí) */
+.link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .link-btn {
+    padding: 6px 0;
+  }
+}
+.toast-link {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .toast-link {
+    padding: 8px 0;
+  }
+}

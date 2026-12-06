@@ -1,7 +1,7 @@
 import { CircleDot, Folder, Link2, Lock, Milestone, TriangleAlert, Unlink, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { detachFrom } from '../../app/actions';
-import { blockedText, goToNode, removeLinkById, startLinkPick } from '../../app/linkActions';
+import { goToNode, removeLinkById, startLinkPick } from '../../app/linkActions';
 import { activeBlockers } from '../../model/blocking';
 import { describeConflict, findDateConflicts } from '../../model/conflicts';
 import { formatShort } from '../../model/dates';
@@ -129,16 +129,62 @@ export function ConflictHints({ node }: { node: MapNode }) {
   );
 }
 
-/** Informace o blokujících závislostech (jen informativní). */
-export function BlockedHint({ node }: { node: MapNode }) {
+/** Aktivní blokující uzly (přepočet při každé změně dokumentu i o půlnoci – `today`). */
+export function useBlockers(node: MapNode): MapNode[] {
   const doc = useDocStore((s) => s.doc)!;
   const today = useUiStore((s) => s.today);
-  const blockers = useMemo(() => (node.type === 'project' ? [] : activeBlockers(doc, node.id, today)), [doc, node.id, node.type, today]);
-  if (!blockers.length) return null;
+  return useMemo(() => (node.type === 'milestone' ? [] : activeBlockers(doc, node.id, today)), [doc, node.id, node.type, today]);
+}
+
+/** „„A“, „B““ – názvy jako tlačítka, klepnutím se uzel vystředí. */
+export function BlockerNames({ blockers }: { blockers: MapNode[] }) {
+  const shown = blockers.slice(0, 5);
+  const more = blockers.length - shown.length;
+  return (
+    <>
+      {shown.map((b, i) => (
+        <span key={b.id}>
+          {i > 0 ? ', ' : ''}
+          <button type="button" className="link-btn" onClick={() => goToNode(b.id, false)} title="Vystředit na ploše">
+            „{b.title.trim() || 'bez názvu'}“
+          </button>
+        </span>
+      ))}
+      {more > 0 ? ` a ${more} ${more === 1 ? 'další' : 'dalších'}` : ''}
+    </>
+  );
+}
+
+/** Blokující závislosti: otevřený uzel čeká (zámek), hotový uzel má ⚠ (stav se nemění). */
+export function BlockedHint({ node }: { node: MapNode }) {
+  const blockers = useBlockers(node);
+  if (!blockers.length || node.type === 'project') return null;
+  if (node.status === 'done') {
+    return (
+      <div className="blocked-hint done-blocked" role="status">
+        <TriangleAlert size={16} />
+        <span>
+          Hotovo, ale {blockers.length === 1 ? 'blokující úkol' : 'blokující úkoly'} <BlockerNames blockers={blockers} />{' '}
+          {blockers.length === 1 ? 'není dokončen' : 'nejsou dokončeny'}.
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="blocked-hint" role="status">
       <Lock size={16} />
-      <span>{blockedText(blockers)}</span>
+      <span>
+        Čeká na: <BlockerNames blockers={blockers} />.
+      </span>
     </div>
+  );
+}
+
+/** Vysvětlení pod tlačítkem Hotovo / u výběru stavu. */
+export function CannotCompleteNote({ blockers }: { blockers: MapNode[] }) {
+  return (
+    <p className="cannot-complete" role="note">
+      <Lock size={14} aria-hidden /> Nelze dokončit – čeká na: <BlockerNames blockers={blockers} />.
+    </p>
   );
 }

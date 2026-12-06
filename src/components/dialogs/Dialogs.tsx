@@ -1,5 +1,5 @@
 import { DISPLAY_VERSION } from '../../env';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, Fragment } from 'react';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import {
   addParentTo,
@@ -380,7 +380,23 @@ export function Toasts() {
     <div className="toasts" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.kind}${t.action ? ' with-action' : ''}`} onClick={() => useUiStore.getState().dismissToast(t.id)}>
-          <span>{t.text}</span>
+          <span>
+            {t.text}
+            {t.links?.map((l, i) => (
+              <Fragment key={i}>
+                {i > 0 ? ', ' : ' '}
+                <button
+                  className="toast-link"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    l.run();
+                  }}
+                >
+                  {l.label}
+                </button>
+              </Fragment>
+            ))}
+          </span>
           {t.action && (
             <button
               className="btn small toast-action"

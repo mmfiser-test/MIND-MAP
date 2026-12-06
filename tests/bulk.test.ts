@@ -80,7 +80,7 @@ describe('hromadné smazání a obnovení z koše', () => {
 
 describe('hromadná změna stavu a priority', () => {
   it('jen úkoly; projekty a milníky se přeskočí a spočítají', () => {
-    const r = setStatusMany(sample(), ['A', 'A1', 'P', 'M'], 'done');
+    const r = setStatusMany(sample(), ['A', 'A1', 'P', 'M'], 'done', '2026-12-07');
     expect(r.changed).toBe(2);
     expect(r.skipped).toBe(2);
     expect(r.data.nodes.A!.status).toBe('done');
