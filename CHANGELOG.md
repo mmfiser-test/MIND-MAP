@@ -2,7 +2,7 @@
 
 Verze se číslují `hlavní.vedlejší.oprava`. Tento přehled se uživatelům ukazuje v aplikaci („Co je nového“); části mezi `<!-- interní -->` a `<!-- /interní -->` jsou jen pro správce a v aplikaci se nezobrazí. Verze se značkou `<!-- bez oznámení -->` po aktualizaci nevyvolá oznámení. Každá verze má v gitu tag (`v1.0.0`, `v1.0.1`…), na který se dá vrátit – postup je v README v části „Návrat k předchozí verzi“. Číslo verze, datum sestavení a commit ukazuje aplikace v „⋯“ → O aplikaci.
 
-## v1.3.0 – blokovaný úkol nelze dokončit (nevydáno)
+## v1.3.0 – blokovaný úkol nelze dokončit (6. 12. 2026)
 
 **Změněno**
 - Úkol, který čeká na nedokončený úkol nebo na milník, jehož datum ještě nenastalo, **už nejde označit jako hotový**. Zaškrtávací políčko má zámek; klepnutím se zobrazí „Nelze dokončit – čeká na: …“ a názvy blokujících úkolů jdou klepnutím vystředit. Zrušit takový úkol lze.
