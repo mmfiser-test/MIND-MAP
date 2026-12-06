@@ -2,7 +2,7 @@
 
 Verze se číslují `hlavní.vedlejší.oprava`. Tento přehled se uživatelům ukazuje v aplikaci („Co je nového“); části mezi `<!-- interní -->` a `<!-- /interní -->` jsou jen pro správce a v aplikaci se nezobrazí. Verze se značkou `<!-- bez oznámení -->` po aktualizaci nevyvolá oznámení. Každá verze má v gitu tag (`v1.0.0`, `v1.0.1`…), na který se dá vrátit – postup je v README v části „Návrat k předchozí verzi“. Číslo verze, datum sestavení a commit ukazuje aplikace v „⋯“ → O aplikaci.
 
-## v1.2.0 – barevné uzly podle projektu (nevydáno)
+## v1.2.0 – barevné uzly podle projektu (6. 12. 2026)
 
 **Přidáno**
 - Nová volba v „⋯“ → **Barevné uzly podle projektu**: úkoly, podúkoly a milníky dostanou světlé pozadí v barvě svého projektu, takže je na první pohled vidět, kam patří. Projekty zůstávají beze změny.
